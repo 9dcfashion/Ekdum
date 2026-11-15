@@ -91,7 +91,7 @@ export async function createInvitation(
   };
   const result = await getEmailProvider().send({
     to: input.email,
-    subject: `${props.inviterName} invited you to ${props.businessName} on EkDum`,
+    subject: `${props.inviterName} invited you to ${props.businessName} on Sethly`,
     html: await render(InviteEmail(props)),
     text: inviteEmailText(props),
   });

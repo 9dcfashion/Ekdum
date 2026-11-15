@@ -6,7 +6,7 @@ import { PLACEHOLDER } from "@/components/marketing/legal-page";
 
 export const metadata: Metadata = {
   title: "About",
-  description: "EkDum is a shop OS for Indian retailers, powered by NineAgents. What we are building, and what is in the product today.",
+  description: "Sethly is a shop OS for Indian retailers, powered by NineAgents. What we are building, and what is in the product today.",
   alternates: { canonical: "/about" },
 };
 
@@ -23,12 +23,12 @@ const TODAY = [
 export default function AboutPage() {
   return (
     <article className="mx-auto w-full max-w-3xl px-4 py-12 sm:px-6 lg:py-16">
-      <p className="font-mono text-xs font-semibold tracking-[0.18em] text-brand uppercase">About EkDum</p>
+      <p className="font-mono text-xs font-semibold tracking-[0.18em] text-brand uppercase">About Sethly</p>
       <h1 className="mt-3 text-4xl leading-tight font-black tracking-tight sm:text-6xl">{TAGLINE}</h1>
 
       <div className="mt-8 space-y-5 text-lg leading-relaxed text-foreground/80">
         <p>
-          EkDum is a shop OS for Indian retailers. The idea is simple: a shop owner should be able to run billing,
+          Sethly is a shop OS for Indian retailers. The idea is simple: a shop owner should be able to run billing,
           stock, purchases, staff and dispatch from one panel, instead of five tools that do not talk to each other.
         </p>
         <p>
@@ -52,7 +52,7 @@ export default function AboutPage() {
 
       <h2 className="mt-12 text-2xl font-bold tracking-tight">Who is behind it</h2>
       <p className="mt-4 leading-relaxed text-foreground/80">
-        EkDum is powered by NineAgents. EkDum is in beta, and early access is free while it is.
+        Sethly is powered by NineAgents. Sethly is in beta, and early access is free while it is.
       </p>
       <dl className="mt-4 grid gap-3 rounded-2xl border bg-muted/40 p-5 text-sm sm:grid-cols-[10rem_minmax(0,1fr)]">
         <dt className="font-semibold">Company</dt>

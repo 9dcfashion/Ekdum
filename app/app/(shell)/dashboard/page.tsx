@@ -1,14 +1,13 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ReceiptText } from "lucide-react";
-import { BarRow, DashCard, KpiTile, MiniStat, Muted } from "@/components/dashboard/cards";
+import { BarRow, DashCard, MiniStat, Muted, SalesHero } from "@/components/dashboard/cards";
 import { GettingStarted, type ChecklistItem } from "@/components/dashboard/getting-started";
 import { RangeFilters } from "@/components/dashboard/range-filters";
 import { SalesTrendChart } from "@/components/dashboard/sales-trend-chart";
 import { TopProducts } from "@/components/dashboard/top-products";
 import { EmptyState } from "@/components/shared/empty-state";
 import { QuickActions } from "@/components/dashboard/quick-actions";
-import { PageHeader } from "@/components/shared/page-header";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
 import { requirePage, type AppContext } from "@/lib/auth/context";
@@ -19,7 +18,15 @@ import type { DashboardSummary } from "@/lib/reports/dashboard";
 import { PAYMENT_MODE_LABELS } from "@/lib/reports/definitions";
 import { parseFilters } from "@/lib/reports/filters";
 
-export const metadata = { title: "Dashboard" };
+export const metadata = { title: "Home" };
+
+/** "Good morning" by the shop's clock (IST), not the server's. */
+function greeting(): string {
+  const hour = Number(new Intl.DateTimeFormat("en-IN", { hour: "numeric", hourCycle: "h23", timeZone: "Asia/Kolkata" }).format(new Date()));
+  if (hour < 12) return "Good morning";
+  if (hour < 17) return "Good afternoon";
+  return "Good evening";
+}
 
 /** Head/count query that never throws: RLS or an error simply counts as zero. */
 async function countOf(query: PromiseLike<{ count: number | null; error: unknown }>): Promise<number> {
@@ -76,17 +83,19 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const canPurchases = ctx.can("purchases.view");
   const failed = Number(d.failed_notifications);
   const outletName = filters.outletId ? ctx.outlets.find((o) => o.id === filters.outletId)?.name : null;
+  const firstName = (ctx.profile.full_name ?? "").trim().split(/\s+/)[0] ?? "";
 
   return (
     <>
-      <PageHeader
-        title="Dashboard"
-        description={`${outletName ?? (ctx.outlets.length > 1 ? "All outlets" : ctx.business.trade_name || ctx.business.legal_name)} · ${rangeLabel} (IST)`}
-      />
-
-      <QuickActions canBill={ctx.can("sales.create")} canPurchase={ctx.can("purchases.create")} />
-
-      <GettingStarted businessId={ctx.business.id} items={checklist} />
+      <div className="mb-4">
+        <h1 className="text-[22px] leading-tight font-bold tracking-tight sm:text-2xl">
+          {greeting()}
+          {firstName ? `, ${firstName}` : ""}
+        </h1>
+        <p className="mt-1 text-sm text-muted-foreground">
+          {outletName ?? (ctx.outlets.length > 1 ? "All outlets" : ctx.business.trade_name || ctx.business.legal_name)}
+        </p>
+      </div>
 
       <RangeFilters
         outlets={ctx.outlets.map((o) => ({ id: o.id, name: o.name }))}
@@ -98,22 +107,29 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         <p className="mb-3 text-xs text-muted-foreground">The dashboard shows up to 400 days at a time, so the start date was moved to {formatDate(filters.from)}.</p>
       ) : null}
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <KpiTile label="Total sales" value={formatINR(d.sales.total_paise)} hint={`Taxable ${formatINR(d.sales.taxable_paise)}`} />
-        <KpiTile label="Bills" value={String(d.sales.invoice_count)} />
-        <KpiTile label="Average bill value" value={formatINR(d.sales.average_paise)} />
-        <KpiTile label="Tax collected" value={formatINR(d.sales.tax_paise)} hint="CGST + SGST + IGST + cess" />
-      </div>
+      <SalesHero
+        label={filters.preset === "today" ? "Today's sales" : filters.preset === "yesterday" ? "Yesterday's sales" : `Sales · ${rangeLabel}`}
+        total={formatINR(d.sales.total_paise)}
+        stats={[
+          { label: Number(d.sales.invoice_count) === 1 ? "Bill" : "Bills", value: String(d.sales.invoice_count) },
+          { label: "Avg. bill", value: formatINR(d.sales.average_paise) },
+          { label: "Tax collected", value: formatINR(d.sales.tax_paise) },
+        ]}
+      />
 
-      <dl className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <QuickActions permissions={[...ctx.permissions]} />
+
+      <GettingStarted businessId={ctx.business.id} items={checklist} />
+
+      <dl className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
         <MiniStat label="Discount given" value={formatINR(d.sales.discount_paise)} />
-        <MiniStat label="Credit (dues) from this period" value={formatINR(d.sales.due_paise)} />
+        <MiniStat label="Credit (dues)" value={formatINR(d.sales.due_paise)} />
         <MiniStat label="Cancelled bills" value={String(d.cancelled_count)} />
-        <MiniStat label={`Credit notes (${d.credit_notes.count})`} value={formatINR(d.credit_notes.total_paise)} />
+        <MiniStat label={`Returns (${d.credit_notes.count} credit notes)`} value={formatINR(d.credit_notes.total_paise)} />
       </dl>
 
-      <div className="mt-3 grid gap-3 lg:grid-cols-3">
-        <DashCard title="Sales trend" description={rangeLabel} className="lg:col-span-2">
+      <div className="mt-4 grid gap-3 sm:gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <DashCard title="Sales trend" description={rangeLabel} className="md:col-span-2">
           {!hasSales ? (
             <EmptyState
               icon={ReceiptText}
@@ -306,11 +322,6 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
               : "All bills that were sent have gone through."}
           </p>
         </DashCard>
-
-        <section className="flex min-h-28 flex-col items-center justify-center rounded-xl border border-dashed p-4 text-center">
-          <h2 className="font-medium">Google reviews</h2>
-          <p className="text-sm text-muted-foreground">Coming in Phase 2</p>
-        </section>
       </div>
     </>
   );

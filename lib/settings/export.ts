@@ -446,5 +446,5 @@ export async function buildExportCsv(ctx: AppContext, key: string): Promise<{ fi
     built.columns.map(([header]) => header),
     built.rows.map((row) => built.columns.map(([, value]) => value(row))),
   );
-  return { filename: `ekdum-${key}-${istDateString()}.csv`, csv, rowCount: built.rows.length };
+  return { filename: `sethly-${key}-${istDateString()}.csv`, csv, rowCount: built.rows.length };
 }

@@ -226,7 +226,7 @@ export default async function PurchasesPage({ searchParams }: { searchParams: Pr
             options={[{ value: "", label: "All outlets" }, ...ctx.outlets.map((o) => ({ value: o.id, label: o.name }))]}
           />
         ) : null}
-        <div className="flex items-center gap-1.5">
+        <div className="flex w-full items-center gap-1.5 sm:w-auto">
           <FilterDate param="from" label="Bill date from" />
           <span className="text-xs text-muted-foreground">to</span>
           <FilterDate param="to" label="Bill date to" />
@@ -261,7 +261,7 @@ export default async function PurchasesPage({ searchParams }: { searchParams: Pr
           <ul className="grid gap-3 sm:grid-cols-2 lg:hidden">
             {rows.map((b) => (
               <li key={b.id}>
-                <Link href={`/app/purchases/${b.id}`} className="block rounded-xl border p-3 hover:bg-muted/40 active:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none">
+                <Link href={`/app/purchases/${b.id}`} className="block rounded-xl border bg-card p-3 hover:bg-muted/40 active:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none">
                   <span className="flex items-start justify-between gap-3">
                     <span className="min-w-0 truncate text-base font-semibold">{vendorLabel(b)}</span>
                     <span className="tabular shrink-0 text-base font-semibold">{formatINR(b.total_paise)}</span>
@@ -286,7 +286,7 @@ export default async function PurchasesPage({ searchParams }: { searchParams: Pr
               </li>
             ))}
           </ul>
-          <div className="hidden overflow-x-auto rounded-xl border lg:block">
+          <div className="hidden overflow-x-auto rounded-xl border bg-card lg:block">
             <table className="w-full min-w-[820px] text-sm">
               <thead className="border-b bg-muted/50 text-left text-xs text-muted-foreground">
                 <tr>

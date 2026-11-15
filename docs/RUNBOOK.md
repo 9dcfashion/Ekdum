@@ -1,6 +1,6 @@
-# EkDum · Runbook
+# Sethly · Runbook
 
-How to set up, run, deploy and operate EkDum. Written so a new developer can go
+How to set up, run, deploy and operate Sethly. Written so a new developer can go
 from a fresh clone to a deployed app.
 
 ## 1. What you need
@@ -168,7 +168,7 @@ curl -X POST https://YOUR-DOMAIN/api/jobs/notifications -H "Authorization: Beare
 
 1. resend.com → add and verify your sending domain (DNS records).
 2. Create an API key.
-3. Set `EMAIL_PROVIDER=resend`, `RESEND_API_KEY=…`, `EMAIL_FROM="EkDum <bills@your-domain>"`.
+3. Set `EMAIL_PROVIDER=resend`, `RESEND_API_KEY=…`, `EMAIL_FROM="Sethly <bills@your-domain>"`.
 4. Post a bill with an email address and check the delivery status on the bill page.
 
 ### 5.4 WhatsApp (Meta Cloud API)
@@ -225,7 +225,7 @@ review and no template, so it works in minutes.
    Post a bill for an opted-in customer and check the delivery status on the bill page.
 
 How it differs from Meta:
-- The PDF is rendered by EkDum and uploaded with the message as a document, captioned
+- The PDF is rendered by Sethly and uploaded with the message as a document, captioned
   "Hi {name}, thank you for shopping at {shop}. Your bill {number} for {amount} is attached."
   It works from `localhost` too. The "View bill" link is added to the caption only when
   `NEXT_PUBLIC_APP_URL` is a public address.
@@ -307,7 +307,7 @@ This working tree is not a git repository yet, by the owner's choice. To connect
 ```bash
 git init
 git add .
-git commit -m "EkDum Phase 1"
+git commit -m "Sethly Phase 1"
 git branch -M main
 git remote add origin git@github.com:YOUR-ORG/ekdum.git
 git push -u origin main

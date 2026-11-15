@@ -853,7 +853,7 @@ function SuccessScreen({ done, canPost, onAddAnother }: { done: Done; canPost: b
               ? "Stock has not changed yet. Add it to stock when you are ready."
               : "A manager will check it and add it to stock."}
       </p>
-      <div className="tabular mt-5 rounded-xl border p-4 text-left text-base">
+      <div className="tabular mt-5 rounded-xl border bg-card p-4 text-left text-base">
         <p className="truncate font-medium">{done.vendorName ?? "Supplier not picked yet"}</p>
         <p className="text-sm text-muted-foreground">{done.number ? `Bill ${done.number}` : "No bill number yet"}</p>
         <p className="mt-2 text-xl font-bold">{formatINR(done.totalPaise)}</p>

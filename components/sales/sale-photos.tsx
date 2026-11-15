@@ -44,7 +44,7 @@ export async function SalePhotos({
   const canRemove = ctx.can("sales.cancel");
 
   return (
-    <section className="rounded-xl border p-4" aria-label="Photos of items given">
+    <section className="rounded-xl border bg-card p-4" aria-label="Photos of items given">
       <h2 className="flex items-center gap-2 text-sm font-semibold">
         <Camera className="size-4 text-muted-foreground" aria-hidden /> Photos of items given
         <span className="font-normal text-muted-foreground">({photos.length})</span>

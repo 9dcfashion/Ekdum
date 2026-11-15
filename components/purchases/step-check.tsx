@@ -83,7 +83,7 @@ export function StepCheck({
   return (
     <div className="grid gap-5">
       {/* On a phone the other steps are hidden, so repeat the key facts with a way back to each. */}
-      <dl className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-2 rounded-xl border p-3 text-base lg:hidden">
+      <dl className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-2 rounded-xl border bg-card p-3 text-base lg:hidden">
         <dt className="min-w-0">
           <span className="block text-sm text-muted-foreground">Supplier</span>
           <span className={cn("block truncate font-medium", !summary.vendorName && "text-amber-700")}>{summary.vendorName ?? "Not picked yet"}</span>

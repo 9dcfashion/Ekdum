@@ -276,7 +276,7 @@ export function OutletsManager({
           {outlets.map((o) => {
             const address = [o.address_line1, o.address_line2, o.city, o.pincode].filter(Boolean).join(", ");
             return (
-              <li key={o.id} className="flex items-start justify-between gap-3 rounded-xl border p-3 text-sm">
+              <li key={o.id} className="flex items-start justify-between gap-3 rounded-xl border bg-card p-3 text-sm">
                 <div className="min-w-0">
                   <p className="flex flex-wrap items-center gap-2 font-medium">
                     <span className="truncate">{o.name}</span>

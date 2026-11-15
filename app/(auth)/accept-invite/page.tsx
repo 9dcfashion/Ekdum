@@ -31,7 +31,7 @@ export default async function AcceptInvitePage({ searchParams }: { searchParams:
 
   return (
     <>
-      <h1 className="text-2xl font-semibold tracking-tight">Join {invite.businessName}</h1>
+      <h1 className="text-2xl font-extrabold tracking-tight">Join {invite.businessName}</h1>
       <p className="mt-1 text-sm text-muted-foreground">
         You have been invited as <span className="font-medium text-foreground">{invite.roleName}</span> for{" "}
         <span className="font-medium text-foreground">{invite.email}</span>.
@@ -48,7 +48,7 @@ export default async function AcceptInvitePage({ searchParams }: { searchParams:
         <>
           <AcceptInviteForm token={token} defaultName={invite.fullName ?? ""} />
           <p className="mt-6 text-center text-sm text-muted-foreground">
-            Already have an EkDum account with this email?{" "}
+            Already have an Sethly account with this email?{" "}
             <Link
               href={`/login?next=${encodeURIComponent(`/accept-invite?token=${token}`)}`}
               className="font-medium text-primary hover:underline"
@@ -65,7 +65,7 @@ export default async function AcceptInvitePage({ searchParams }: { searchParams:
 function Problem({ message }: { message: string }) {
   return (
     <>
-      <h1 className="text-2xl font-semibold tracking-tight">Invite unavailable</h1>
+      <h1 className="text-2xl font-extrabold tracking-tight">Invite unavailable</h1>
       <p className="mt-2 text-sm text-muted-foreground">{message}</p>
       <Button asChild className="mt-6">
         <Link href="/login">Go to sign in</Link>

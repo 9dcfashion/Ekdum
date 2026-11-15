@@ -23,7 +23,7 @@ export function PosServiceWorker() {
     let timer: ReturnType<typeof setInterval> | undefined;
 
     const offerUpdate = (worker: ServiceWorker) => {
-      toast("A new version of EkDum is ready", {
+      toast("A new version of Sethly is ready", {
         id: "ekdum-sw-update",
         description: "Finish the bill you are on, then reload. Saved bills are not affected.",
         duration: Infinity,

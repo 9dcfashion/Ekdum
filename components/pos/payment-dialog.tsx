@@ -312,7 +312,7 @@ function PaymentForm({
         </div>
 
         {settings.emailReceiptsEnabled || settings.whatsappReceiptsEnabled ? (
-          <div className="grid gap-2 rounded-lg border p-3">
+          <div className="grid gap-2 rounded-lg border bg-card p-3">
             <p className="text-xs font-medium text-muted-foreground">Send the bill</p>
             {settings.whatsappReceiptsEnabled ? (
               <div className="grid gap-1.5">

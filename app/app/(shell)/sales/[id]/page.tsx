@@ -31,7 +31,7 @@ function cancelRuleText(windowDays: number | null): string {
 
 function Block({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="rounded-xl border p-4">
+    <section className="rounded-xl border bg-card p-4">
       <h2 className="mb-2 text-xs font-medium tracking-wide text-muted-foreground uppercase">{title}</h2>
       <div className="grid gap-0.5 text-sm">{children}</div>
     </section>
@@ -204,7 +204,25 @@ export default async function SaleDetailPage({ params }: { params: Promise<{ id:
       </div>
 
       <section className="mt-4" aria-label="Items">
-        <div className="overflow-x-auto rounded-xl border">
+        {/* Phones: one compact row per line: name, qty × rate, amount. */}
+        <ul className="divide-y rounded-xl border bg-card md:hidden">
+          {items.map((item) => (
+            <li key={item.id} className="flex items-start gap-3 px-4 py-3">
+              <div className="min-w-0 flex-1">
+                <p className="text-sm leading-snug font-medium break-words">{item.description}</p>
+                <p className="tabular mt-0.5 text-xs text-muted-foreground">
+                  {formatQty(item.quantity)} {item.unit_code} × {formatINR(item.unit_price_paise, { symbol: false })}
+                  {taxed ? ` ${item.price_includes_tax ? "incl. tax" : "plus tax"}` : ""}
+                  {item.discount_paise > 0 ? ` · Discount ${formatINR(item.discount_paise, { symbol: false })}` : ""}
+                  {taxed ? ` · GST ${formatRate(item.gst_rate)}` : ""}
+                </p>
+                {item.product_id === null ? <StatusBadge tone="indigo" label="Not in product list" className="mt-1.5" /> : null}
+              </div>
+              <p className="tabular shrink-0 text-sm font-semibold">{formatINR(item.total_paise, { symbol: false })}</p>
+            </li>
+          ))}
+        </ul>
+        <div className="hidden overflow-x-auto rounded-xl border bg-card md:block">
           <Table>
             <TableHeader>
               <TableRow>
@@ -259,7 +277,7 @@ export default async function SaleDetailPage({ params }: { params: Promise<{ id:
       <div className="mt-4 grid gap-4 md:grid-cols-2">
         <div className="grid content-start gap-4">
           {taxed && rateSummary.length > 0 ? (
-            <section className="rounded-xl border" aria-label="Tax by rate">
+            <section className="rounded-xl border bg-card" aria-label="Tax by rate">
               <div className="overflow-x-auto">
                 <Table>
                   <TableHeader>
@@ -299,7 +317,7 @@ export default async function SaleDetailPage({ params }: { params: Promise<{ id:
             </section>
           ) : null}
 
-          <section className="rounded-xl border" aria-label="Payments">
+          <section className="rounded-xl border bg-card" aria-label="Payments">
             <h2 className="border-b px-4 py-2.5 text-sm font-medium">Payments</h2>
             {payments.length === 0 ? (
               <p className="px-4 py-3 text-sm text-muted-foreground">No payments on this bill.</p>
@@ -341,7 +359,7 @@ export default async function SaleDetailPage({ params }: { params: Promise<{ id:
           </section>
 
           {creditNotes.length > 0 ? (
-            <section className="rounded-xl border" aria-label="Credit notes">
+            <section className="rounded-xl border bg-card" aria-label="Credit notes">
               <h2 className="border-b px-4 py-2.5 text-sm font-medium">Credit notes against this bill</h2>
               <ul className="divide-y">
                 {creditNotes.map((n) => (
@@ -362,7 +380,7 @@ export default async function SaleDetailPage({ params }: { params: Promise<{ id:
           ) : null}
         </div>
 
-        <section className="content-start rounded-xl border p-4" aria-label="Totals">
+        <section className="content-start rounded-xl border bg-card p-4" aria-label="Totals">
           <dl className="grid gap-1.5">
             <TotalRow label="Subtotal" value={formatINR(invoice.subtotal_paise)} />
             {invoice.discount_paise > 0 ? <TotalRow label="Discount" value={`− ${formatINR(invoice.discount_paise)}`} /> : null}

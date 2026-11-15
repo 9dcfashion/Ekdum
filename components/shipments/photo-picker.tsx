@@ -82,7 +82,7 @@ export function PhotoPicker({ uploads, disabled, className }: { uploads: PhotoUp
       {uploads.items.length > 0 ? (
         <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4" aria-label="Receipt photos">
           {uploads.items.map((item, index) => (
-            <li key={item.key} className="overflow-hidden rounded-xl border">
+            <li key={item.key} className="overflow-hidden rounded-xl border bg-card">
               <div className="relative aspect-square bg-muted">
                 {/* eslint-disable-next-line @next/next/no-img-element -- local blob preview, not a remote image */}
                 <img src={item.previewUrl} alt={`Receipt photo ${index + 1}`} className="size-full object-cover" />

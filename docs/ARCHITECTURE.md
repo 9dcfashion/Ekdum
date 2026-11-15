@@ -1,6 +1,6 @@
-# EkDum · Architecture
+# Sethly · Architecture
 
-Phase 1 of EkDum: GST billing + POS, purchases, inventory, staff roles, receipts,
+Phase 1 of Sethly: GST billing + POS, purchases, inventory, staff roles, receipts,
 shipments and an owner dashboard for Indian shops. Multi-tenant SaaS.
 
 ## Stack

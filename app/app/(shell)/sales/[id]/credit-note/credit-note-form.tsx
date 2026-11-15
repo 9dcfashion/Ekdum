@@ -104,7 +104,7 @@ export function CreditNoteForm({ invoiceId, amountDuePaise, lines }: { invoiceId
 
   return (
     <form noValidate onSubmit={form.handleSubmit(submit)} className="grid gap-5">
-      <div className="overflow-x-auto rounded-xl border">
+      <div className="overflow-x-auto rounded-xl border bg-card">
         <Table>
           <TableHeader>
             <TableRow>
@@ -194,7 +194,7 @@ export function CreditNoteForm({ invoiceId, amountDuePaise, lines }: { invoiceId
           </Field>
         </div>
 
-        <section className="content-start rounded-xl border p-4" aria-label="Credit note preview" aria-live="polite">
+        <section className="content-start rounded-xl border bg-card p-4" aria-label="Credit note preview" aria-live="polite">
           <h2 className="mb-2 text-sm font-medium">Preview</h2>
           <dl className="grid gap-1.5 text-sm">
             <div className="flex justify-between gap-6">

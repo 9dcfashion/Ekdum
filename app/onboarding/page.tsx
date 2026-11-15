@@ -87,9 +87,9 @@ export default async function OnboardingPage({ searchParams }: { searchParams: P
   }
 
   return (
-    <div className="flex min-h-dvh flex-col bg-muted/30">
-      <header className="flex h-14 items-center justify-between border-b bg-background px-4 sm:px-6">
-        <Logo href={null} />
+    <div className="flex min-h-dvh flex-col bg-canvas">
+      <header className="flex h-16 items-center justify-between border-b bg-background px-4 sm:px-6">
+        <Logo href={null} className="h-7" />
         <form action={signOutAction}>
           <Button variant="ghost" size="sm">
             Sign out

@@ -38,7 +38,7 @@ export function RegisterThisDevice(props: { outlets: Array<{ id: string; name: s
   }, []);
 
   return (
-    <div className="rounded-xl border p-4">
+    <div className="rounded-xl border bg-card p-4">
       <div className="mb-3 flex items-start gap-2.5">
         <MonitorSmartphone className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden />
         <div className="min-w-0">
@@ -249,7 +249,7 @@ function RegisterForm({
       });
       const persistent = await requestPersistentStorage();
       toast.success(`This device is registered. Its bills will be numbered ${result.data.prefix}/…`, {
-        description: persistent === false ? "Tip: install EkDum to the home screen so the browser never clears its saved bills." : undefined,
+        description: persistent === false ? "Tip: install Sethly to the home screen so the browser never clears its saved bills." : undefined,
       });
       onDone();
     } catch {

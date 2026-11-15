@@ -52,7 +52,7 @@ export interface ProductFormProps {
 
 function Section({ title, description, children }: { title: string; description?: string; children: React.ReactNode }) {
   return (
-    <section className="rounded-xl border p-4">
+    <section className="rounded-xl border bg-card p-4">
       <h2 className="text-sm font-semibold">{title}</h2>
       {description ? <p className="mt-0.5 text-xs text-muted-foreground">{description}</p> : null}
       <div className="mt-4 grid gap-4 sm:grid-cols-2">{children}</div>
@@ -392,7 +392,7 @@ export function ProductForm({
                     View stock history
                   </Link>
                 </div>
-                <ul className="mt-2 divide-y rounded-lg border">
+                <ul className="mt-2 divide-y rounded-lg border bg-card">
                   {stock.map((s) => (
                     <li key={s.outlet_id} className="flex items-center justify-between gap-3 px-3 py-2 text-sm">
                       <span className="min-w-0 truncate">{s.name}</span>

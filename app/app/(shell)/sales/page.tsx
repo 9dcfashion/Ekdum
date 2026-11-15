@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Camera, PackagePlus, ReceiptText, ScanBarcode, Undo2 } from "lucide-react";
 import { EmptyState } from "@/components/shared/empty-state";
 import { FilterDate, FilterSelect, Pagination, SearchInput } from "@/components/shared/list-controls";
+import { MobileList, MobileListItem } from "@/components/shared/mobile-list";
 import { PageHeader } from "@/components/shared/page-header";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
@@ -235,7 +236,56 @@ async function BillsTab({ ctx, filters, hasFilters }: { ctx: AppContext; filters
 
   return (
     <>
-      <div className="overflow-x-auto rounded-xl border">
+      <MobileList label="Bills">
+        {rows.map((r) => {
+          const cancelled = r.status === "cancelled";
+          const photos = photoCount.get(r.id) ?? 0;
+          const details = [
+            ...(r.customer_phone ? [{ label: "Phone", value: formatMobile(r.customer_phone) }] : []),
+            { label: "Billed by", value: r.created_by ? (names.get(r.created_by) ?? "Staff") : "–" },
+            { label: "Type", value: `${r.supply_type.toUpperCase()} · ${DOCUMENT_TITLES[r.document_type]}` },
+            { label: "Source", value: `${SOURCE_LABELS[r.source] ?? r.source}${showOutlet ? ` · ${outletNames.get(r.outlet_id) ?? ""}` : ""}` },
+          ];
+          return (
+            <MobileListItem
+              key={r.id}
+              href={`/app/sales/${r.id}`}
+              className={cancelled ? "text-muted-foreground" : undefined}
+              title={r.customer_name || "Walk-in"}
+              subtitle={
+                <span className="tabular">
+                  {r.invoice_number} · {formatDate(r.invoice_date)}
+                </span>
+              }
+              value={<span className={cn(cancelled && "line-through")}>{formatINR(r.total_paise)}</span>}
+              valueHint={
+                r.amount_due_paise > 0 && !cancelled ? (
+                  <span className="font-medium text-destructive">{formatINR(r.amount_due_paise)} due</span>
+                ) : undefined
+              }
+              badges={
+                cancelled || withManual.has(r.id) || photos > 0 ? (
+                  <>
+                    {cancelled ? <StatusBadge status={r.status} /> : null}
+                    {withManual.has(r.id) ? (
+                      <span className="inline-flex items-center gap-1 text-xs text-indigo-600">
+                        <PackagePlus className="size-3.5" aria-hidden /> Items not in product list
+                      </span>
+                    ) : null}
+                    {photos > 0 ? (
+                      <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+                        <Camera className="size-3.5" aria-hidden /> {photos} {photos === 1 ? "photo" : "photos"}
+                      </span>
+                    ) : null}
+                  </>
+                ) : undefined
+              }
+              details={details}
+            />
+          );
+        })}
+      </MobileList>
+      <div className="hidden overflow-x-auto rounded-xl border bg-card md:block">
         <Table>
           <TableHeader>
             <TableRow>
@@ -344,7 +394,28 @@ async function CreditNotesTab({ ctx, filters, hasFilters }: { ctx: AppContext; f
 
   return (
     <>
-      <div className="overflow-x-auto rounded-xl border">
+      <MobileList label="Credit notes">
+        {rows.map((r) => (
+          <MobileListItem
+            key={r.id}
+            href={`/app/sales/credit-notes/${r.id}`}
+            title={r.invoice?.customer_name || "Walk-in"}
+            subtitle={
+              <span className="tabular">
+                {r.credit_note_number} · {formatDate(r.credit_note_date)}
+              </span>
+            }
+            value={formatINR(r.total_paise)}
+            details={[
+              { label: "Against bill", value: r.invoice?.invoice_number ?? "–" },
+              { label: "Reason", value: r.reason },
+              { label: "Refunded", value: formatINR(r.refund_paise) },
+              { label: "Set against dues", value: formatINR(r.adjusted_against_due_paise) },
+            ]}
+          />
+        ))}
+      </MobileList>
+      <div className="hidden overflow-x-auto rounded-xl border bg-card md:block">
         <Table>
           <TableHeader>
             <TableRow>

@@ -56,7 +56,7 @@ export default async function RolesPage() {
             <li key={role.id}>
               <Link
                 href={`/app/staff/roles/${role.id}`}
-                className="flex items-center justify-between gap-3 rounded-xl border px-3 py-3 text-sm transition-colors outline-none hover:bg-muted/40 focus-visible:ring-3 focus-visible:ring-ring/50"
+                className="flex items-center justify-between gap-3 rounded-xl border bg-card px-3 py-3 text-sm transition-colors outline-none hover:bg-muted/40 focus-visible:ring-3 focus-visible:ring-ring/50"
               >
                 <div className="min-w-0">
                   <p className="flex flex-wrap items-center gap-2 font-medium">

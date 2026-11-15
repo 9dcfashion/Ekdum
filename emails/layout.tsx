@@ -3,7 +3,7 @@ import { Body, Container, Head, Hr, Html, Preview, Section, Text } from "@react-
 /** Shared frame for transactional emails. Inline styles only: email clients ignore stylesheets. */
 export function EmailLayout({
   preview,
-  brandColor = "#4338CA",
+  brandColor = "#191D3D",
   heading,
   children,
   footer,
@@ -27,7 +27,7 @@ export function EmailLayout({
           <Hr style={{ borderColor: "#e4e4e7", margin: "8px 28px" }} />
           <Section style={{ padding: "4px 28px 20px" }}>
             <Text style={{ color: "#71717a", fontSize: 12, lineHeight: "18px", margin: 0 }}>
-              {footer ?? "Sent with EkDum · Powered by NineAgents"}
+              {footer ?? "Sent with Sethly · Powered by NineAgents"}
             </Text>
           </Section>
         </Container>

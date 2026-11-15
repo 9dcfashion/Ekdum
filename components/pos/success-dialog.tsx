@@ -160,7 +160,7 @@ function SuccessBody({
         </form>
       ) : null}
 
-      <section className="grid gap-2 rounded-lg border p-3" aria-label="Photo of items given">
+      <section className="grid gap-2 rounded-lg border bg-card p-3" aria-label="Photo of items given">
         <p className="flex items-center gap-1.5 text-sm font-medium">
           <Camera className="size-4 text-muted-foreground" aria-hidden /> Photo of items given <span className="font-normal text-muted-foreground">(optional)</span>
         </p>
@@ -404,7 +404,7 @@ function MobileSuccessBody({
           </form>
         ) : null}
 
-        <section className="grid gap-2 rounded-xl border p-3" aria-label="Photo of items given">
+        <section className="grid gap-2 rounded-xl border bg-card p-3" aria-label="Photo of items given">
           <p className="flex items-center gap-1.5 text-base font-medium">
             <Camera className="size-4 text-muted-foreground" aria-hidden /> Photo of items given <span className="font-normal text-muted-foreground">(optional)</span>
           </p>

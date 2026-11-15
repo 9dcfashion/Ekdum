@@ -46,7 +46,7 @@ function downloadCsv(filename: string, csv: string) {
 
 function downloadTemplate() {
   downloadCsv(
-    "ekdum-products-template.csv",
+    "sethly-products-template.csv",
     toCsv([...IMPORT_COLUMNS], [IMPORT_COLUMNS.map((c) => IMPORT_TEMPLATE_EXAMPLE[c])]),
   );
 }
@@ -192,7 +192,7 @@ export function ImportWizard({
   if (stage.name === "choose") {
     return (
       <div className="grid gap-4">
-        <section className="rounded-xl border p-4">
+        <section className="rounded-xl border bg-card p-4">
           <h2 className="text-sm font-semibold">1. Get the template</h2>
           <p className="mt-0.5 text-sm text-muted-foreground">
             Fill one product per row. Only name and sale_price are required. Keep the first row of headings as it is.
@@ -243,7 +243,7 @@ export function ImportWizard({
           </ul>
         </section>
 
-        <section className="rounded-xl border p-4">
+        <section className="rounded-xl border bg-card p-4">
           <h2 className="text-sm font-semibold">2. Choose your file</h2>
           <p className="mt-0.5 text-sm text-muted-foreground">
             CSV, up to {IMPORT_MAX_ROWS.toLocaleString("en-IN")} products. Nothing is saved until you confirm on the
@@ -280,7 +280,7 @@ export function ImportWizard({
     const total = review.rawValid.length;
     const percent = total === 0 ? 0 : Math.round((stage.done / total) * 100);
     return (
-      <section className="rounded-xl border p-4" aria-busy="true">
+      <section className="rounded-xl border bg-card p-4" aria-busy="true">
         <h2 className="text-sm font-semibold">Importing products</h2>
         <p className="mt-0.5 text-sm text-muted-foreground">Keep this page open until it finishes.</p>
         <Progress value={percent} className="mt-4" aria-label="Import progress" />
@@ -299,7 +299,7 @@ export function ImportWizard({
     const attention = [...failed, ...notes].sort((a, b) => a.row - b.row);
     return (
       <div className="grid gap-4">
-        <section className="rounded-xl border p-4">
+        <section className="rounded-xl border bg-card p-4">
           <h2 className="flex items-center gap-2 text-sm font-semibold">
             {failed.length === 0 ? (
               <CheckCircle2 className="size-4 text-primary" aria-hidden />
@@ -324,7 +324,7 @@ export function ImportWizard({
         </section>
 
         {attention.length > 0 ? (
-          <section className="rounded-xl border p-4">
+          <section className="rounded-xl border bg-card p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-sm font-semibold">Rows that need a look ({attention.length})</h2>
               <Button
@@ -332,7 +332,7 @@ export function ImportWizard({
                 size="sm"
                 onClick={() =>
                   downloadCsv(
-                    "ekdum-import-results.csv",
+                    "sethly-import-results.csv",
                     toCsv(
                       ["Row", "Result", "Message"],
                       attention.map((r) => [r.row, r.status, r.message ?? ""]),
@@ -343,7 +343,7 @@ export function ImportWizard({
                 <Download aria-hidden /> Download as CSV
               </Button>
             </div>
-            <div className="mt-3 overflow-x-auto rounded-lg border">
+            <div className="mt-3 overflow-x-auto rounded-lg border bg-card">
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -383,7 +383,7 @@ export function ImportWizard({
   const validCount = review.valid.length;
   return (
     <div className="grid gap-4">
-      <section className="rounded-xl border p-4">
+      <section className="rounded-xl border bg-card p-4">
         <h2 className="flex items-center gap-2 text-sm font-semibold">
           <FileSpreadsheet className="size-4 text-muted-foreground" aria-hidden />
           <span className="min-w-0 truncate">{review.fileName}</span>
@@ -435,7 +435,7 @@ export function ImportWizard({
       </section>
 
       {review.errors.length > 0 ? (
-        <section className="rounded-xl border p-4">
+        <section className="rounded-xl border bg-card p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-sm font-semibold">
               Problems found ({review.errors.length.toLocaleString("en-IN")})
@@ -445,7 +445,7 @@ export function ImportWizard({
               size="sm"
               onClick={() =>
                 downloadCsv(
-                  "ekdum-import-errors.csv",
+                  "sethly-import-errors.csv",
                   toCsv(
                     ["Row", "Column", "Problem"],
                     review.errors.map((e) => [e.row, e.column, e.message]),
@@ -456,7 +456,7 @@ export function ImportWizard({
               <Download aria-hidden /> Download error report
             </Button>
           </div>
-          <div className="mt-3 overflow-x-auto rounded-lg border">
+          <div className="mt-3 overflow-x-auto rounded-lg border bg-card">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -485,11 +485,11 @@ export function ImportWizard({
       ) : null}
 
       {validCount > 0 ? (
-        <section className="rounded-xl border p-4">
+        <section className="rounded-xl border bg-card p-4">
           <h2 className="text-sm font-semibold">
             Preview{validCount > PREVIEW_ROWS ? ` (first ${PREVIEW_ROWS} of ${validCount.toLocaleString("en-IN")})` : ""}
           </h2>
-          <div className="mt-3 overflow-x-auto rounded-lg border">
+          <div className="mt-3 overflow-x-auto rounded-lg border bg-card">
             <Table>
               <TableHeader>
                 <TableRow>

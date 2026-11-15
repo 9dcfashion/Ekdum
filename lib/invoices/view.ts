@@ -353,7 +353,7 @@ export function buildInvoiceView(bundle: InvoiceBundle): InvoiceView {
     date: formatDate(invoice.invoice_date),
     cancelled,
     cancelReason: cancelled ? clean(invoice.cancel_reason) : null,
-    brandColor: /^#[0-9A-Fa-f]{6}$/.test(business.brand_color ?? "") ? business.brand_color : "#4338CA",
+    brandColor: /^#[0-9A-Fa-f]{6}$/.test(business.brand_color ?? "") ? business.brand_color : "#191D3D",
     logoPath: clean(business.logo_path),
     tagline: clean(business.invoice_tagline),
 

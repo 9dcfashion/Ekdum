@@ -16,7 +16,7 @@ export default function NotFound() {
         aria-hidden
         className="mt-10 w-56 -rotate-2 bg-white px-5 pt-5 pb-4 font-mono text-xs text-neutral-700 shadow-lg ring-1 ring-black/5"
       >
-        <p className="font-semibold tracking-widest">EKDUM</p>
+        <p className="font-semibold tracking-widest">SETHLY</p>
         <p className="mt-2 border-t border-dashed border-neutral-300 pt-2 text-left">ITEM: THIS PAGE</p>
         <p className="flex justify-between">
           <span>QTY</span>

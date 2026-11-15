@@ -19,7 +19,7 @@ export function InvoiceEmail(p: InvoiceEmailProps) {
       preview={`Your bill ${p.invoiceNumber} from ${p.businessName} for ${p.amount}`}
       brandColor={p.brandColor}
       heading={p.businessName}
-      footer={`${p.businessName}${p.businessPhone ? ` · ${p.businessPhone}` : ""} · Sent with EkDum, powered by NineAgents`}
+      footer={`${p.businessName}${p.businessPhone ? ` · ${p.businessPhone}` : ""} · Sent with Sethly, powered by NineAgents`}
     >
       <Text style={textStyle}>Hi{p.customerName ? ` ${p.customerName}` : ""},</Text>
       <Text style={textStyle}>

@@ -17,14 +17,15 @@ import { saveBrandingAction } from "../actions";
 import type { WizardData } from "../wizard";
 import { StepFooter, useGoToStep } from "./shared";
 
-const SWATCHES = ["#4338CA", "#0F766E", "#B45309", "#BE123C", "#1D4ED8", "#15803D", "#7E22CE", "#111827"];
+const SWATCHES = ["#191D3D", "#F9900F", "#0F766E", "#BE123C", "#1D4ED8", "#15803D", "#7E22CE", "#4338CA"];
 
 export function BrandingStep({ data }: { data: WizardData }) {
   const business = data.business!;
   const goTo = useGoToStep();
   const { run, pending } = useAction();
   const fileRef = useRef<HTMLInputElement>(null);
-  const [color, setColor] = useState(business.brand_color);
+  // New businesses still get the old indigo as the database default; start them on Sethly navy instead.
+  const [color, setColor] = useState(business.brand_color.toUpperCase() === "#4338CA" ? "#191D3D" : business.brand_color);
   const [logoPath, setLogoPath] = useState<string | null>(business.logo_path);
   const [uploading, setUploading] = useState(false);
   const [tagline, setTagline] = useState(business.invoice_tagline ?? "");
@@ -117,7 +118,7 @@ export function BrandingStep({ data }: { data: WizardData }) {
                   style={{ backgroundColor: swatch }}
                 />
               ))}
-              <label className="flex items-center gap-2 rounded-lg border px-2 py-1 text-xs text-muted-foreground">
+              <label className="flex items-center gap-2 rounded-lg border bg-card px-2 py-1 text-xs text-muted-foreground">
                 Custom
                 <input
                   type="color"

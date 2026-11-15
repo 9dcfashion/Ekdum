@@ -155,7 +155,7 @@ export function ShipmentForm({
       ) : null}
 
       {invoice || canPickInvoice ? (
-        <section className="rounded-xl border p-3 sm:p-4" aria-labelledby="sec-bill">
+        <section className="rounded-xl border bg-card p-3 sm:p-4" aria-labelledby="sec-bill">
           <h2 id="sec-bill" className="mb-3 text-sm font-medium">
             Bill <span className="font-normal text-muted-foreground">(optional)</span>
           </h2>
@@ -184,7 +184,7 @@ export function ShipmentForm({
         </section>
       ) : null}
 
-      <section className="rounded-xl border p-3 sm:p-4" aria-labelledby="sec-courier">
+      <section className="rounded-xl border bg-card p-3 sm:p-4" aria-labelledby="sec-courier">
         <h2 id="sec-courier" className="mb-3 text-sm font-medium">
           Courier
         </h2>
@@ -233,7 +233,7 @@ export function ShipmentForm({
         </div>
       </section>
 
-      <section className="rounded-xl border p-3 sm:p-4" aria-labelledby="sec-recipient">
+      <section className="rounded-xl border bg-card p-3 sm:p-4" aria-labelledby="sec-recipient">
         <h2 id="sec-recipient" className="mb-3 text-sm font-medium">
           Recipient
         </h2>
@@ -284,7 +284,7 @@ export function ShipmentForm({
         </div>
       </section>
 
-      <section className="rounded-xl border p-3 sm:p-4" aria-labelledby="sec-parcel">
+      <section className="rounded-xl border bg-card p-3 sm:p-4" aria-labelledby="sec-parcel">
         <h2 id="sec-parcel" className="mb-3 text-sm font-medium">
           Parcel
         </h2>
@@ -327,7 +327,7 @@ export function ShipmentForm({
         </div>
       </section>
 
-      <section className="rounded-xl border p-3 sm:p-4" aria-labelledby="sec-photos">
+      <section className="rounded-xl border bg-card p-3 sm:p-4" aria-labelledby="sec-photos">
         <h2 id="sec-photos" className="mb-1 text-sm font-medium">
           Receipt photos
         </h2>
@@ -342,7 +342,7 @@ export function ShipmentForm({
         ) : null}
       </section>
 
-      <section className="rounded-xl border p-3 sm:p-4">
+      <section className="rounded-xl border bg-card p-3 sm:p-4">
         <Field label="Notes" htmlFor="notes" error={errors.notes?.message}>
           <Textarea id="notes" rows={3} {...form.register("notes")} />
         </Field>
@@ -431,7 +431,7 @@ function InvoicePicker({ onPick }: { onPick: (invoice: InvoiceMatch) => void }) 
               <button
                 type="button"
                 onClick={() => onPick(r)}
-                className="flex min-h-12 w-full items-center justify-between gap-3 rounded-lg border px-3 py-2 text-left text-sm outline-none hover:bg-muted focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+                className="flex min-h-12 w-full items-center justify-between gap-3 rounded-lg border bg-card px-3 py-2 text-left text-sm outline-none hover:bg-muted focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
               >
                 <span className="min-w-0">
                   <span className="tabular block truncate font-medium">{r.invoice_number}</span>

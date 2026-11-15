@@ -31,6 +31,14 @@ export function useListParams() {
   return { searchParams, setParams, pending };
 }
 
+/*
+ * Filter bars are a `flex flex-wrap gap-2` row. On phones the search box takes
+ * the whole first line and the filters below it sit two to a row (a lone last
+ * one stretches to full width); from `sm` up everything flows on one line.
+ * Shrinking to `min-w-0` keeps a long option label from pushing the page wide.
+ */
+const FILTER_WIDTH = "min-w-0 grow basis-[calc(50%_-_0.25rem)] sm:grow-0 sm:basis-auto";
+
 /** Debounced search box bound to the `q` URL param. */
 export function SearchInput({
   placeholder = "Search…",
@@ -66,7 +74,7 @@ export function SearchInput({
         placeholder={placeholder}
         aria-label={placeholder}
         autoFocus={autoFocus}
-        className="pr-8 pl-8 [&::-webkit-search-cancel-button]:hidden"
+        className="pr-10 pl-8 [&::-webkit-search-cancel-button]:hidden"
       />
       {pending ? (
         <Loader2 className="absolute top-1/2 right-2.5 size-4 -translate-y-1/2 animate-spin text-muted-foreground" aria-hidden />
@@ -74,7 +82,7 @@ export function SearchInput({
         <button
           type="button"
           onClick={() => update("")}
-          className="absolute top-1/2 right-2 -translate-y-1/2 rounded p-0.5 text-muted-foreground hover:text-foreground"
+          className="absolute inset-y-0 right-0 flex w-10 items-center justify-center rounded-r-lg text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
           aria-label="Clear search"
         >
           <X className="size-4" />
@@ -102,7 +110,7 @@ export function FilterSelect({
       aria-label={label}
       value={searchParams.get(param) ?? ""}
       onChange={(e) => setParams({ [param]: e.target.value || null })}
-      className={cn("w-auto min-w-32", className)}
+      className={cn("h-10 w-auto", FILTER_WIDTH, "sm:min-w-32", className)}
     >
       {options.map((o) => (
         <option key={o.value} value={o.value}>
@@ -123,7 +131,7 @@ export function FilterDate({ param, label, className }: { param: string; label: 
       title={label}
       value={searchParams.get(param) ?? ""}
       onChange={(e) => setParams({ [param]: e.target.value || null })}
-      className={cn("w-auto", className)}
+      className={cn("w-auto", FILTER_WIDTH, className)}
     />
   );
 }
@@ -153,7 +161,7 @@ export function Pagination({ page, pageSize, total }: { page: number; pageSize: 
         {from}–{to} of {total}
       </p>
       <div className="flex items-center gap-1.5">
-        <Button variant="outline" size="sm" asChild={page > 1} disabled={page <= 1}>
+        <Button variant="outline" size="sm" className="h-10 sm:h-9" asChild={page > 1} disabled={page <= 1}>
           {page > 1 ? (
             <Link href={href(page - 1)} scroll={false}>
               <ChevronLeft /> Prev
@@ -167,7 +175,7 @@ export function Pagination({ page, pageSize, total }: { page: number; pageSize: 
         <span className="px-1 text-xs text-muted-foreground">
           Page {page} of {pages}
         </span>
-        <Button variant="outline" size="sm" asChild={page < pages} disabled={page >= pages}>
+        <Button variant="outline" size="sm" className="h-10 sm:h-9" asChild={page < pages} disabled={page >= pages}>
           {page < pages ? (
             <Link href={href(page + 1)} scroll={false}>
               Next <ChevronRight />

@@ -131,7 +131,7 @@ export function BusinessForm({ business: b }: { business: BusinessProfile }) {
               {SCHEMES.map((s) => (
                 <label
                   key={s.value}
-                  className="flex cursor-pointer gap-2.5 rounded-xl border p-3 text-sm transition-colors has-checked:border-primary has-checked:bg-primary/5"
+                  className="flex cursor-pointer gap-2.5 rounded-xl border bg-card p-3 text-sm transition-colors has-checked:border-primary has-checked:bg-primary/5"
                 >
                   <input type="radio" value={s.value} className="mt-0.5 accent-[var(--primary)]" {...form.register("gst_scheme")} />
                   <span>

@@ -17,7 +17,7 @@ import { cn } from "@/lib/utils";
 import { saveBrandingSettingsAction } from "@/app/app/(shell)/settings/actions";
 import { FormFooter } from "./section";
 
-const SWATCHES = ["#4338CA", "#0F766E", "#B45309", "#BE123C", "#1D4ED8", "#15803D", "#7E22CE", "#111827"];
+const SWATCHES = ["#191D3D", "#F9900F", "#0F766E", "#BE123C", "#1D4ED8", "#15803D", "#7E22CE", "#4338CA"];
 
 export interface PreviewBusiness {
   id: string;
@@ -144,7 +144,7 @@ export function BrandingForm({
                   style={{ backgroundColor: swatch }}
                 />
               ))}
-              <label className="flex items-center gap-2 rounded-lg border px-2 py-1 text-xs text-muted-foreground">
+              <label className="flex items-center gap-2 rounded-lg border bg-card px-2 py-1 text-xs text-muted-foreground">
                 Custom
                 <input
                   type="color"

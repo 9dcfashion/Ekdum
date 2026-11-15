@@ -163,19 +163,19 @@ export default async function StockLedgerPage({
       />
 
       <div className="mb-4 grid gap-3 sm:grid-cols-3">
-        <div className="rounded-xl border p-4">
+        <div className="rounded-xl border bg-card p-4">
           <p className="text-xs text-muted-foreground">Current stock</p>
           <p className={cn("tabular mt-1 text-2xl font-semibold", quantity < 0 && "text-red-700")}>
             {formatQty(quantity)} <span className="text-sm font-normal text-muted-foreground">{product.unit_code}</span>
           </p>
         </div>
-        <div className="rounded-xl border p-4">
+        <div className="rounded-xl border bg-card p-4">
           <p className="text-xs text-muted-foreground">Low-stock limit</p>
           <p className="tabular mt-1 text-2xl font-semibold">
             {product.low_stock_threshold === null ? <span className="text-base font-normal text-muted-foreground">Not set</span> : formatQty(product.low_stock_threshold)}
           </p>
         </div>
-        <div className="rounded-xl border p-4">
+        <div className="rounded-xl border bg-card p-4">
           <p className="text-xs text-muted-foreground">Status</p>
           <div className="mt-2">
             {product.track_inventory ? (
@@ -208,7 +208,7 @@ export default async function StockLedgerPage({
         <>
           <p
             className={cn(
-              "tabular mb-3 flex items-start gap-1.5 rounded-lg border px-3 py-2 text-sm",
+              "tabular mb-3 flex items-start gap-1.5 rounded-lg border bg-card px-3 py-2 text-sm",
               !complete ? "bg-muted/40 text-muted-foreground" : check.matches ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-red-200 bg-red-50 text-red-700",
             )}
           >
@@ -222,7 +222,7 @@ export default async function StockLedgerPage({
             </span>
           </p>
 
-          <div className="overflow-x-auto rounded-xl border">
+          <div className="overflow-x-auto rounded-xl border bg-card">
             <table className="w-full min-w-[820px] text-sm">
               <thead className="border-b bg-muted/50 text-left text-xs text-muted-foreground">
                 <tr>

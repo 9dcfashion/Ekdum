@@ -179,7 +179,7 @@ export default async function PurchaseDetailPage({ params }: { params: Promise<{
       ) : null}
 
       <div className="grid gap-5">
-        <section className="rounded-xl border p-4">
+        <section className="rounded-xl border bg-card p-4">
           <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
             <Detail label="Supplier">
               {bill.vendor ? (
@@ -211,7 +211,7 @@ export default async function PurchaseDetailPage({ params }: { params: Promise<{
           {items.length === 0 ? (
             <p className="rounded-xl border border-dashed px-4 py-6 text-center text-sm text-muted-foreground">No items entered yet.</p>
           ) : (
-            <div className="overflow-x-auto rounded-xl border">
+            <div className="overflow-x-auto rounded-xl border bg-card">
               <table className="w-full min-w-[760px] text-sm">
                 <thead className="border-b bg-muted/50 text-left text-xs text-muted-foreground">
                   <tr>
@@ -274,7 +274,7 @@ export default async function PurchaseDetailPage({ params }: { params: Promise<{
             {taxRows.length === 0 ? (
               <p className="rounded-xl border border-dashed px-4 py-6 text-center text-sm text-muted-foreground">No tax to show yet.</p>
             ) : (
-              <div className="overflow-x-auto rounded-xl border">
+              <div className="overflow-x-auto rounded-xl border bg-card">
                 <table className="tabular w-full min-w-[420px] text-sm">
                   <thead className="border-b bg-muted/50 text-left text-xs text-muted-foreground">
                     <tr>
@@ -313,7 +313,7 @@ export default async function PurchaseDetailPage({ params }: { params: Promise<{
             )}
           </section>
 
-          <section className="rounded-xl border p-4" aria-labelledby="totals-heading">
+          <section className="rounded-xl border bg-card p-4" aria-labelledby="totals-heading">
             <h2 id="totals-heading" className="mb-3 text-sm font-semibold">
               Totals
             </h2>
@@ -369,7 +369,7 @@ export default async function PurchaseDetailPage({ params }: { params: Promise<{
                 No payments recorded yet.{canCreate ? " Use Record payment when you pay the supplier." : ""}
               </p>
             ) : (
-              <div className="overflow-x-auto rounded-xl border">
+              <div className="overflow-x-auto rounded-xl border bg-card">
                 <table className="w-full min-w-[520px] text-sm">
                   <thead className="border-b bg-muted/50 text-left text-xs text-muted-foreground">
                     <tr>
@@ -430,7 +430,7 @@ export default async function PurchaseDetailPage({ params }: { params: Promise<{
                 This bill did not change stock. Expense lines and products without stock tracking never do.
               </p>
             ) : (
-              <div className="overflow-x-auto rounded-xl border">
+              <div className="overflow-x-auto rounded-xl border bg-card">
                 <table className="w-full min-w-[520px] text-sm">
                   <thead className="border-b bg-muted/50 text-left text-xs text-muted-foreground">
                     <tr>

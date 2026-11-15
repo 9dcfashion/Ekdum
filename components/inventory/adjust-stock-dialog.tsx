@@ -197,7 +197,7 @@ function AdjustForm({ outlets, defaultOutletId, product: fixedProduct, currentQu
               { value: "change", label: "Add or remove", sub: "A known quantity" },
             ] as const
           ).map((option) => (
-            <label key={option.value} className="flex cursor-pointer items-start gap-2 rounded-lg border px-3 py-2 text-sm has-checked:border-primary has-checked:bg-primary/5">
+            <label key={option.value} className="flex cursor-pointer items-start gap-2 rounded-lg border bg-card px-3 py-2 text-sm has-checked:border-primary has-checked:bg-primary/5">
               <input type="radio" value={option.value} className="mt-0.5 accent-[var(--primary)]" {...form.register("mode")} />
               <span>
                 {option.label}
@@ -324,7 +324,7 @@ function StockProductSearch({ id, onPick }: { id: string; onPick: (product: Stoc
       </div>
       {text && rows ? (
         rows.length > 0 ? (
-          <ul className="mt-1.5 max-h-48 divide-y overflow-y-auto rounded-lg border">
+          <ul className="mt-1.5 max-h-48 divide-y overflow-y-auto rounded-lg border bg-card">
             {rows.map((p) => (
               <li key={p.id}>
                 <button type="button" onClick={() => onPick(p)} className="block w-full px-3 py-2 text-left text-sm hover:bg-muted focus-visible:bg-muted focus-visible:outline-none">

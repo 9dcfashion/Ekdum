@@ -144,7 +144,7 @@ export default async function ShipmentPage({ params }: { params: Promise<{ id: s
       />
 
       <div className="grid gap-4">
-        <section className="rounded-xl border p-3 sm:p-4" aria-labelledby="sec-status">
+        <section className="rounded-xl border bg-card p-3 sm:p-4" aria-labelledby="sec-status">
           <div className="mb-3 flex flex-wrap items-center gap-2">
             <h2 id="sec-status" className="text-sm font-medium">
               Status
@@ -160,7 +160,7 @@ export default async function ShipmentPage({ params }: { params: Promise<{ id: s
           )}
         </section>
 
-        <section className="rounded-xl border p-3 sm:p-4" aria-labelledby="sec-courier">
+        <section className="rounded-xl border bg-card p-3 sm:p-4" aria-labelledby="sec-courier">
           <h2 id="sec-courier" className="mb-1 text-sm font-medium">
             Courier
           </h2>
@@ -196,7 +196,7 @@ export default async function ShipmentPage({ params }: { params: Promise<{ id: s
           ) : null}
         </section>
 
-        <section className="rounded-xl border p-3 sm:p-4" aria-labelledby="sec-recipient">
+        <section className="rounded-xl border bg-card p-3 sm:p-4" aria-labelledby="sec-recipient">
           <h2 id="sec-recipient" className="mb-2 text-sm font-medium">
             Recipient
           </h2>
@@ -224,7 +224,7 @@ export default async function ShipmentPage({ params }: { params: Promise<{ id: s
           ) : null}
         </section>
 
-        <section className="rounded-xl border p-3 sm:p-4" aria-labelledby="sec-parcel">
+        <section className="rounded-xl border bg-card p-3 sm:p-4" aria-labelledby="sec-parcel">
           <h2 id="sec-parcel" className="mb-1 text-sm font-medium">
             Parcel
           </h2>
@@ -273,7 +273,7 @@ export default async function ShipmentPage({ params }: { params: Promise<{ id: s
           ) : null}
         </section>
 
-        <section className="rounded-xl border p-3 sm:p-4" aria-labelledby="sec-photos">
+        <section className="rounded-xl border bg-card p-3 sm:p-4" aria-labelledby="sec-photos">
           <h2 id="sec-photos" className="mb-3 text-sm font-medium">
             Receipt photos
           </h2>
@@ -286,7 +286,7 @@ export default async function ShipmentPage({ params }: { params: Promise<{ id: s
           />
         </section>
 
-        <section className="rounded-xl border p-3 sm:p-4" aria-labelledby="sec-timeline">
+        <section className="rounded-xl border bg-card p-3 sm:p-4" aria-labelledby="sec-timeline">
           <h2 id="sec-timeline" className="mb-3 text-sm font-medium">
             Timeline
           </h2>

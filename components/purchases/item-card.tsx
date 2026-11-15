@@ -220,7 +220,7 @@ export function ItemCard({
       </div>
 
       <div id={`${p}-more`} hidden={!open} className="mt-2 grid gap-3 border-t pt-3 sm:grid-cols-2">
-        <label className="flex min-h-12 cursor-pointer items-center gap-3 rounded-lg border px-3 py-2 text-base sm:col-span-2">
+        <label className="flex min-h-12 cursor-pointer items-center gap-3 rounded-lg border bg-card px-3 py-2 text-base sm:col-span-2">
           <input type="checkbox" className="size-5 shrink-0 accent-[var(--primary)]" {...form.register(`lines.${index}.price_includes_tax`)} />
           <span>
             Rate includes GST

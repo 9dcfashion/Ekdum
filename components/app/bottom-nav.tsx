@@ -2,82 +2,89 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Boxes, LayoutDashboard, Menu, ReceiptText, ScanBarcode, ShoppingBag, Truck, type LucideIcon } from "lucide-react";
+import { LayoutGrid } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { MobileNav, type ShellData } from "./topbar";
+import { NEW_BILL, allowedItems, canBill, isActivePath, type NavItem } from "./nav";
+import { MoreSheet, type ShellData } from "./topbar";
 
-interface Tab {
-  href: string;
-  label: string;
-  icon: LucideIcon;
-  perms: string[];
-  /** Highlighted as the main action. */
-  primary?: boolean;
-  /** Paths that count as "this tab" besides href. */
-  match?: string[];
+// The sections people open most, in order. Up to four fill the bar around the New bill button.
+const PREFERRED = ["/app/dashboard", "/app/sales", "/app/inventory", "/app/purchases", "/app/products", "/app/shipments", "/app/customers"];
+
+function pickTabs(permissions: string[], count: number): NavItem[] {
+  const items = allowedItems(permissions);
+  const byHref = new Map(items.map((i) => [i.href, i]));
+  return PREFERRED.map((href) => byHref.get(href)).filter((i): i is NavItem => !!i).slice(0, count);
 }
 
-// The jobs staff do most, in the order they reach for them. At most four plus "More".
-const TABS: Tab[] = [
-  { href: "/app/dashboard", label: "Home", icon: LayoutDashboard, perms: ["dashboard.view"] },
-  { href: "/app/pos", label: "New bill", icon: ScanBarcode, perms: ["sales.create"], primary: true },
-  { href: "/app/purchases/new", label: "Purchase", icon: ShoppingBag, perms: ["purchases.create"], match: ["/app/purchases"] },
-  { href: "/app/sales", label: "Sales", icon: ReceiptText, perms: ["sales.view_all", "sales.view_own"] },
-  { href: "/app/shipments", label: "Shipments", icon: Truck, perms: ["shipments.view"] },
-  { href: "/app/inventory", label: "Stock", icon: Boxes, perms: ["inventory.view"] },
-];
+function Tab({ item, active }: { item: NavItem; active: boolean }) {
+  return (
+    <Link
+      href={item.href}
+      aria-current={active ? "page" : undefined}
+      className={cn(
+        "flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-semibold outline-none focus-visible:bg-muted",
+        active ? "text-navy" : "text-muted-foreground",
+      )}
+    >
+      <span className={cn("flex h-7 w-12 items-center justify-center rounded-full transition-colors", active && "bg-navy text-white")}>
+        <item.icon className="size-5" aria-hidden />
+      </span>
+      {item.label}
+    </Link>
+  );
+}
 
-/** Phone-only bottom bar: the main jobs one tap away, everything else under "More". */
+/** Phone bottom bar: the main sections, a big New bill button in the middle, and "More". */
 export function BottomNav({ data }: { data: ShellData }) {
   const pathname = usePathname();
-  const allowed = new Set(data.permissions);
-  const tabs = TABS.filter((t) => t.perms.some((p) => allowed.has(p))).slice(0, 4);
-  if (tabs.length === 0) return null;
-
-  const isActive = (t: Tab) => [t.href, ...(t.match ?? [])].some((h) => pathname === h || pathname.startsWith(`${h}/`));
+  const bill = canBill(data.permissions);
+  const tabs = pickTabs(data.permissions, bill ? 3 : 4);
+  const left = bill ? tabs.slice(0, 2) : tabs;
+  const right = bill ? tabs.slice(2) : [];
 
   return (
     <nav
-      aria-label="Quick actions"
-      className="no-print fixed inset-x-0 bottom-0 z-40 border-t bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
+      aria-label="Quick navigation"
+      className="no-print fixed inset-x-0 bottom-0 z-40 border-t bg-background/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_20px_rgb(25_29_61/0.06)] backdrop-blur md:hidden"
     >
-      <ul className="mx-auto flex max-w-lg items-stretch">
-        {tabs.map((t) => {
-          const active = isActive(t);
-          return (
-            <li key={t.href} className="flex-1">
-              <Link
-                href={t.href}
-                aria-current={active ? "page" : undefined}
-                className={cn(
-                  "flex h-16 flex-col items-center justify-center gap-0.5 text-[11px] font-medium outline-none focus-visible:bg-muted",
-                  active ? "text-primary" : "text-muted-foreground",
-                )}
-              >
-                <span
-                  className={cn(
-                    "flex items-center justify-center rounded-full",
-                    t.primary ? "size-9 bg-primary text-primary-foreground shadow-sm" : "size-7",
-                  )}
-                >
-                  <t.icon className="size-5" aria-hidden />
-                </span>
-                {t.label}
-              </Link>
-            </li>
-          );
-        })}
-        <li className="flex-1">
-          <MobileNav
+      <ul className="mx-auto grid max-w-lg grid-cols-5 items-stretch">
+        {left.map((t) => (
+          <li key={t.href}>
+            <Tab item={t} active={isActivePath(pathname, t.href)} />
+          </li>
+        ))}
+        {bill ? (
+          <li className="flex justify-center">
+            <Link
+              href={NEW_BILL.href}
+              className="-mt-5 flex flex-col items-center gap-1 text-[11px] font-semibold text-navy outline-none"
+            >
+              <span className="flex size-14 items-center justify-center rounded-2xl bg-saffron text-navy shadow-lg ring-4 ring-background transition-transform active:scale-95">
+                <NEW_BILL.icon className="size-7" aria-hidden />
+              </span>
+              {NEW_BILL.label}
+            </Link>
+          </li>
+        ) : null}
+        {right.map((t) => (
+          <li key={t.href}>
+            <Tab item={t} active={isActivePath(pathname, t.href)} />
+          </li>
+        ))}
+        {/* Keep "More" in the last column even when there are fewer tabs. */}
+        {Array.from({ length: Math.max(0, 4 - (left.length + right.length + (bill ? 1 : 0))) }, (_, i) => (
+          <li key={`spacer-${i}`} aria-hidden />
+        ))}
+        <li>
+          <MoreSheet
             data={data}
             trigger={
               <button
                 type="button"
-                className="flex h-16 w-full flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-muted-foreground outline-none focus-visible:bg-muted"
-                aria-label="More options"
+                className="flex h-16 w-full flex-col items-center justify-center gap-1 text-[11px] font-semibold text-muted-foreground outline-none focus-visible:bg-muted"
               >
-                <span className="flex size-7 items-center justify-center">
-                  <Menu className="size-5" aria-hidden />
+                <span className="flex h-7 w-12 items-center justify-center rounded-full">
+                  <LayoutGrid className="size-5" aria-hidden />
                 </span>
                 More
               </button>

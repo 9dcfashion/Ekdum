@@ -2,6 +2,7 @@ import Link from "next/link";
 import { FolderTree, Package, Plus, Upload, Zap } from "lucide-react";
 import { EmptyState } from "@/components/shared/empty-state";
 import { FilterSelect, Pagination, SearchInput } from "@/components/shared/list-controls";
+import { MobileList, MobileListItem } from "@/components/shared/mobile-list";
 import { PageHeader } from "@/components/shared/page-header";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
@@ -226,7 +227,49 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
         )
       ) : (
         <>
-          <div className="overflow-x-auto rounded-xl border">
+          <MobileList label="Products">
+            {products.map((p) => {
+              const quantity = stock.get(p.id) ?? 0;
+              const low = showStock && isLow(p, quantity);
+              const taxNote = p.price_includes_tax ? "incl. tax" : "excl. tax";
+              return (
+                <MobileListItem
+                  key={p.id}
+                  href={`/app/products/${p.id}`}
+                  title={p.name}
+                  subtitle={(p.category_id && categoryLabel.get(p.category_id)) || undefined}
+                  value={formatINR(p.sale_price_paise)}
+                  valueHint={
+                    showStock ? (
+                      p.track_inventory ? (
+                        <>
+                          {formatQty(quantity)} {p.unit_code} in stock
+                        </>
+                      ) : (
+                        "Stock not tracked"
+                      )
+                    ) : (
+                      taxNote
+                    )
+                  }
+                  badges={
+                    low || !p.is_active ? (
+                      <>
+                        {low ? <StatusBadge tone="amber" label="Low stock" /> : null}
+                        {p.is_active ? null : <StatusBadge status="inactive" />}
+                      </>
+                    ) : undefined
+                  }
+                  details={[
+                    { label: "GST", value: showStock ? `${Number(p.gst_rate)}%, ${taxNote}` : `${Number(p.gst_rate)}%` },
+                    { label: "SKU", value: p.sku ?? "-" },
+                    { label: "HSN", value: p.hsn_code ?? "-" },
+                  ]}
+                />
+              );
+            })}
+          </MobileList>
+          <div className="hidden overflow-x-auto rounded-xl border bg-card md:block">
             <Table>
               <TableHeader>
                 <TableRow>

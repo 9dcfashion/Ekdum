@@ -1,4 +1,4 @@
-# EkDum · Compliance notes
+# Sethly · Compliance notes
 
 Every GST or legal assumption built into the product, where it lives, its source,
 and how well it has been verified. **None of this is tax advice.** Have a Chartered

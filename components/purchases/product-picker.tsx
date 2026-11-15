@@ -192,7 +192,7 @@ export function ProductPicker({
       <div className="mt-3" aria-live="polite">
         {heading ? <p className="mb-1.5 text-xs font-semibold tracking-wide text-muted-foreground uppercase">{heading}</p> : null}
         {rows.length > 0 ? (
-          <ul id={listId} role="listbox" aria-label="Items" className="divide-y overflow-hidden rounded-xl border">
+          <ul id={listId} role="listbox" aria-label="Items" className="divide-y overflow-hidden rounded-xl border bg-card">
             {rows.map((p, i) => {
               const qty = inBill[p.id];
               return (

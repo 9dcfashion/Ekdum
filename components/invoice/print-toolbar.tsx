@@ -72,7 +72,7 @@ export function PrintToolbar({
         <Printer aria-hidden />
         Print
       </Button>
-      <nav aria-label="Paper size" className="flex items-center rounded-lg border p-0.5">
+      <nav aria-label="Paper size" className="flex items-center rounded-lg border bg-card p-0.5">
         {formats.map((format) => (
           <a
             key={format.label}

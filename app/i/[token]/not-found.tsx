@@ -8,7 +8,7 @@ export default function PublicInvoiceNotFound() {
       <p className="mt-2 text-sm text-muted-foreground">
         The link may be wrong, or the shop may have turned it off. Please ask the shop for a new link.
       </p>
-      <p className="mt-10 text-xs text-muted-foreground">Powered by EkDum · NineAgents</p>
+      <p className="mt-10 text-xs text-muted-foreground">Powered by Sethly · NineAgents</p>
     </main>
   );
 }

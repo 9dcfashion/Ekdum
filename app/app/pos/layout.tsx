@@ -15,8 +15,8 @@ export default async function PosLayout({ children }: { children: React.ReactNod
   const outlets = ctx.outlets.map((o) => ({ id: o.id, name: o.name }));
 
   return (
-    <div className="flex h-dvh flex-col overflow-hidden bg-muted/30">
-      <header className="no-print flex h-11 shrink-0 items-center gap-2 border-b bg-background px-2 sm:px-3">
+    <div className="flex h-dvh flex-col overflow-hidden bg-canvas">
+      <header className="no-print flex h-12 shrink-0 items-center gap-2 border-b bg-background px-2 sm:px-3">
         <PosBackLink businessId={ctx.business.id} />
         <span className="hidden h-5 w-px bg-border sm:block" aria-hidden />
         <div className="flex min-w-0 items-center gap-1.5 text-sm">

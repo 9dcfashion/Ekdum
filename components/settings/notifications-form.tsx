@@ -52,7 +52,7 @@ export function NotificationsForm({
     >
       <ul className="grid gap-3">
         {channels.map((c) => (
-          <li key={c.key} className="flex items-start justify-between gap-4 rounded-xl border p-3.5">
+          <li key={c.key} className="flex items-start justify-between gap-4 rounded-xl border bg-card p-3.5">
             <div className="min-w-0">
               <label htmlFor={c.key} className="text-sm font-medium">
                 {c.title}

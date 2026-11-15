@@ -73,11 +73,11 @@ export function GettingStarted({ businessId, items }: { businessId: string; item
   }
 
   return (
-    <section aria-labelledby="getting-started-title" className="mb-4 rounded-xl border bg-card p-4">
+    <section aria-labelledby="getting-started-title" className="mb-5 rounded-2xl border bg-card p-4 shadow-xs">
       <div className="mb-3 flex items-start justify-between gap-3">
         <div>
-          <h2 id="getting-started-title" className="font-medium">
-            Getting started
+          <h2 id="getting-started-title" className="font-semibold">
+            Set up your shop
           </h2>
           <p className="text-sm text-muted-foreground">
             {doneCount} of {resolved.length} done
@@ -89,7 +89,7 @@ export function GettingStarted({ businessId, items }: { businessId: string; item
       </div>
       <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
         {resolved.map((item) => (
-          <li key={item.key} className="flex items-start gap-2 rounded-lg border p-2.5">
+          <li key={item.key} className="flex items-start gap-2.5 rounded-xl border bg-card p-3">
             {item.manual ? (
               <button
                 type="button"
@@ -99,10 +99,10 @@ export function GettingStarted({ businessId, items }: { businessId: string; item
                 onClick={() => toggle(item.key)}
                 className="mt-0.5 shrink-0 rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
               >
-                {item.done ? <CheckCircle2 className="size-5 text-primary" /> : <Circle className="size-5 text-muted-foreground" />}
+                {item.done ? <CheckCircle2 className="size-5 text-success" /> : <Circle className="size-5 text-muted-foreground" />}
               </button>
             ) : item.done ? (
-              <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-primary" aria-label="Done" />
+              <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-success" aria-label="Done" />
             ) : (
               <Circle className="mt-0.5 size-5 shrink-0 text-muted-foreground" aria-label="Not done yet" />
             )}

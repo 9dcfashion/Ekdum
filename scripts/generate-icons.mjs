@@ -1,13 +1,23 @@
-// One-off generator for the PWA manifest icons (public/icons/*.png).
-// Draws the EkDum tile (indigo, white "E") with Node built-ins only.
+// One-off generator for the app icons: public/icons/*.png and app/apple-icon.png.
+// Draws the Sethly mark (a 3x3 grid of rounded tiles) on white, with Node built-ins only.
 // Run: node scripts/generate-icons.mjs
 import { deflateSync } from "node:zlib";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const OUT = join(dirname(fileURLToPath(import.meta.url)), "..", "public", "icons");
-const BRAND = [0x43, 0x38, 0xca];
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+const OUT = join(ROOT, "public", "icons");
+const NAVY = [0x19, 0x1d, 0x3d];
+const ORANGE = [0xf9, 0x90, 0x0f];
+const TEAL = [0x29, 0xc3, 0xb8];
+const WHITE = [0xff, 0xff, 0xff];
+// Row by row, as in the logo: three orange, orange-navy-teal, three navy.
+const GRID = [
+  [ORANGE, ORANGE, ORANGE],
+  [ORANGE, NAVY, TEAL],
+  [NAVY, NAVY, NAVY],
+];
 const SS = 4; // supersampling per axis for smooth edges
 
 const CRC_TABLE = Array.from({ length: 256 }, (_, n) => {
@@ -51,51 +61,50 @@ function encodePng(size, rgba) {
   ]);
 }
 
-/** Is the unit-square point inside the tile (rounded square, or full bleed for maskable)? */
-function inTile(x, y, radius) {
+/** Is the unit-square point inside a rounded square of this radius (0 = full bleed)? */
+function inRounded(x, y, x0, y0, w, radius) {
+  if (x < x0 || y < y0 || x > x0 + w || y > y0 + w) return false;
   if (radius === 0) return true;
-  const cx = Math.min(Math.max(x, radius), 1 - radius);
-  const cy = Math.min(Math.max(y, radius), 1 - radius);
+  const cx = Math.min(Math.max(x, x0 + radius), x0 + w - radius);
+  const cy = Math.min(Math.max(y, y0 + radius), y0 + w - radius);
   return (x - cx) ** 2 + (y - cy) ** 2 <= radius ** 2;
 }
 
-/** Is the unit-square point inside the "E" glyph? `scale` shrinks it around the centre. */
-function inGlyph(x, y, scale) {
-  const u = (x - 0.5) / scale + 0.5;
-  const v = (y - 0.5) / scale + 0.5;
-  const left = 0.325;
-  const right = 0.675;
-  const top = 0.25;
-  const bottom = 0.75;
-  const stroke = 0.11;
-  if (u < left || u > right || v < top || v > bottom) return false;
-  if (u <= left + stroke) return true; // stem
-  if (v <= top + stroke || v >= bottom - stroke) return true; // top and bottom bars
-  return Math.abs(v - 0.5) <= stroke / 2 && u <= right - 0.05; // middle bar
+/** Colour of the mark at this unit-square point, or null outside every tile. */
+function markColour(x, y, markSize) {
+  const tile = markSize / (3 + 2 * 0.108);
+  const gap = tile * 0.108;
+  const start = (1 - markSize) / 2;
+  for (let row = 0; row < 3; row++) {
+    for (let col = 0; col < 3; col++) {
+      const x0 = start + col * (tile + gap);
+      const y0 = start + row * (tile + gap);
+      if (inRounded(x, y, x0, y0, tile, tile * 0.254)) return GRID[row][col];
+    }
+  }
+  return null;
 }
 
-function draw(size, { maskable }) {
-  const radius = maskable ? 0 : 0.22;
-  const glyphScale = maskable ? 0.8 : 1; // keep the glyph inside the maskable safe zone
+function draw(size, { radius, markSize }) {
   const rgba = Buffer.alloc(size * size * 4);
   for (let py = 0; py < size; py++) {
     for (let px = 0; px < size; px++) {
-      let tile = 0;
-      let glyph = 0;
+      let inside = 0;
+      const sum = [0, 0, 0];
       for (let sy = 0; sy < SS; sy++) {
         for (let sx = 0; sx < SS; sx++) {
           const x = (px + (sx + 0.5) / SS) / size;
           const y = (py + (sy + 0.5) / SS) / size;
-          if (!inTile(x, y, radius)) continue;
-          tile++;
-          if (inGlyph(x, y, glyphScale)) glyph++;
+          if (!inRounded(x, y, 0, 0, 1, radius)) continue;
+          inside++;
+          const colour = markColour(x, y, markSize) ?? WHITE;
+          for (let c = 0; c < 3; c++) sum[c] += colour[c];
         }
       }
+      if (inside === 0) continue;
       const i = (py * size + px) * 4;
-      if (tile === 0) continue;
-      const white = glyph / tile;
-      for (let c = 0; c < 3; c++) rgba[i + c] = Math.round(BRAND[c] * (1 - white) + 255 * white);
-      rgba[i + 3] = Math.round((tile / (SS * SS)) * 255);
+      for (let c = 0; c < 3; c++) rgba[i + c] = Math.round(sum[c] / inside);
+      rgba[i + 3] = Math.round((inside / (SS * SS)) * 255);
     }
   }
   return encodePng(size, rgba);
@@ -103,12 +112,16 @@ function draw(size, { maskable }) {
 
 mkdirSync(OUT, { recursive: true });
 const targets = [
-  ["icon-192.png", 192, { maskable: false }],
-  ["icon-512.png", 512, { maskable: false }],
-  ["icon-maskable-192.png", 192, { maskable: true }],
-  ["icon-maskable-512.png", 512, { maskable: true }],
+  // "any" icons: a white rounded tile with the mark inside.
+  [join(OUT, "icon-192.png"), 192, { radius: 0.22, markSize: 0.64 }],
+  [join(OUT, "icon-512.png"), 512, { radius: 0.22, markSize: 0.64 }],
+  // Maskable: full bleed, mark kept inside the 80% safe zone.
+  [join(OUT, "icon-maskable-192.png"), 192, { radius: 0, markSize: 0.52 }],
+  [join(OUT, "icon-maskable-512.png"), 512, { radius: 0, markSize: 0.52 }],
+  // iOS rounds the corners itself.
+  [join(ROOT, "app", "apple-icon.png"), 180, { radius: 0, markSize: 0.6 }],
 ];
-for (const [name, size, options] of targets) {
-  writeFileSync(join(OUT, name), draw(size, options));
-  console.log(`wrote public/icons/${name}`);
+for (const [file, size, options] of targets) {
+  writeFileSync(file, draw(size, options));
+  console.log(`wrote ${file.slice(ROOT.length + 1)}`);
 }

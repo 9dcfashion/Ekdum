@@ -97,7 +97,7 @@ function CustomerLookup({
 
   if (adding) {
     return (
-      <div className="grid gap-3 rounded-lg border p-3">
+      <div className="grid gap-3 rounded-lg border bg-card p-3">
         <p className="text-sm font-medium">New customer</p>
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Name" htmlFor="pos-new-name" required>
@@ -179,7 +179,7 @@ function CustomerLookup({
       </div>
 
       {/* Fixed height, so the dialog does not jump while results load. */}
-      <div className="mt-2 h-44 overflow-y-auto rounded-lg border" role="listbox" aria-label="Matching customers">
+      <div className="mt-2 h-44 overflow-y-auto rounded-lg border bg-card" role="listbox" aria-label="Matching customers">
         {error ? (
           <p className="p-3 text-sm text-destructive" role="alert">
             {error}
@@ -384,7 +384,7 @@ export function CustomerDialog({
             </fieldset>
           ) : null}
 
-          <fieldset className="grid gap-3 rounded-lg border p-3">
+          <fieldset className="grid gap-3 rounded-lg border bg-card p-3">
             <legend className="px-1 text-xs font-medium text-muted-foreground">Place of supply</legend>
             <Field label="Ship to another state" htmlFor="pos-delivery-state" hint="Only when the goods are sent to an address in a different state.">
               <StateSelect

@@ -7,7 +7,7 @@ export const metadata = { title: "Settings" };
 export default function SettingsLayout({ children }: { children: React.ReactNode }) {
   return (
     <>
-      <PageHeader title="Settings" description="How your business appears on bills and how EkDum works for you." className="mb-4" />
+      <PageHeader title="Settings" description="How your business appears on bills and how Sethly works for you." className="mb-4" />
       <SettingsNav />
       {children}
     </>

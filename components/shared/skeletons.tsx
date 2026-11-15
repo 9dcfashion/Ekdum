@@ -45,33 +45,39 @@ export function PageHeaderSkeleton({ actions = 0, back = false }: { actions?: nu
   );
 }
 
+/** Search box and filters, laid out like the real filter bar (see list-controls). */
 export function FiltersSkeleton({ count = 2 }: { count?: number }) {
   return (
     <div className="mb-4 flex flex-wrap items-center gap-2">
-      <Skeleton className="h-8 w-full sm:w-72" />
+      <Skeleton className="h-10 w-full sm:max-w-xs" />
       {Array.from({ length: count }, (_, i) => (
-        <Skeleton key={i} className="h-8 w-32" />
+        <Skeleton key={i} className="h-10 grow basis-[calc(50%_-_0.25rem)] sm:w-32 sm:grow-0 sm:basis-auto" />
       ))}
     </div>
   );
 }
 
-/** A table on larger screens and stacked cards on phones, like the list pages. */
+/** A table from `md` up and stacked cards below it, like the list pages (see mobile-list). */
 export function TableSkeleton({ rows = 8, columns = 6 }: { rows?: number; columns?: number }) {
   return (
     <>
-      <div className="grid gap-2 sm:hidden">
+      <div className="grid gap-2 md:hidden">
         {Array.from({ length: Math.min(rows, 6) }, (_, i) => (
-          <div key={i} className="rounded-xl border p-3">
-            <div className="flex items-center justify-between gap-3">
-              <Skeleton className="h-4 w-36" />
-              <Skeleton className="h-4 w-16" />
+          <div key={i} className="rounded-xl border bg-card p-4">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0 flex-1">
+                <Skeleton className="h-4 w-40 max-w-full" />
+                <Skeleton className="mt-2 h-3.5 w-28" />
+              </div>
+              <div className="flex flex-col items-end">
+                <Skeleton className="h-4 w-16" />
+                <Skeleton className="mt-2 h-3 w-12" />
+              </div>
             </div>
-            <Skeleton className="mt-2 h-3 w-48" />
           </div>
         ))}
       </div>
-      <div className="hidden overflow-hidden rounded-xl border sm:block">
+      <div className="hidden overflow-hidden rounded-xl border bg-card md:block">
         <div className="flex gap-4 border-b bg-muted/40 px-4 py-2.5">
           {Array.from({ length: columns }, (_, i) => (
             <Skeleton key={i} className={cn("h-3", i === 1 ? "w-40" : "w-20")} />
@@ -148,7 +154,7 @@ export function FormPageSkeleton({
       <LoadingHint label="Loading…" />
       <div className="grid gap-4">
         {Array.from({ length: sections }, (_, s) => (
-          <div key={s} className="rounded-xl border p-4 sm:p-5">
+          <div key={s} className="rounded-xl border bg-card p-4 sm:p-5">
             <Skeleton className="mb-4 h-4 w-32" />
             <div className="grid gap-4 sm:grid-cols-2">
               {Array.from({ length: fields }, (_, f) => (
@@ -173,7 +179,7 @@ export function DetailPageSkeleton({ label = "Loading details", lines = 4 }: { l
       <PageHeaderSkeleton back actions={2} />
       <div className="grid gap-4 md:grid-cols-2">
         {[0, 1].map((i) => (
-          <div key={i} className="rounded-xl border p-4">
+          <div key={i} className="rounded-xl border bg-card p-4">
             <Skeleton className="mb-3 h-4 w-28" />
             <Skeleton className="mb-2 h-4 w-48" />
             <Skeleton className="mb-2 h-3 w-64 max-w-full" />
@@ -185,11 +191,11 @@ export function DetailPageSkeleton({ label = "Loading details", lines = 4 }: { l
         <TableSkeleton rows={lines} columns={6} />
       </div>
       <div className="mt-4 grid gap-4 md:grid-cols-[1fr_20rem]">
-        <div className="rounded-xl border p-4">
+        <div className="rounded-xl border bg-card p-4">
           <Skeleton className="mb-3 h-4 w-24" />
           <Skeleton className="h-3 w-full" />
         </div>
-        <div className="grid gap-2 rounded-xl border p-4">
+        <div className="grid gap-2 rounded-xl border bg-card p-4">
           {[0, 1, 2, 3].map((i) => (
             <div key={i} className="flex justify-between">
               <Skeleton className="h-3.5 w-20" />
@@ -205,7 +211,7 @@ export function DetailPageSkeleton({ label = "Loading details", lines = 4 }: { l
 /** Settings pages keep their header and tabs on screen; only the section below loads. */
 export function SettingsSectionSkeleton({ label = "Loading settings", kind = "form" }: { label?: string; kind?: "form" | "list" }) {
   return (
-    <Busy label={label} className="rounded-xl border p-4 sm:p-5">
+    <Busy label={label} className="rounded-xl border bg-card p-4 sm:p-5">
       <Skeleton className="h-5 w-40" />
       <Skeleton className="mt-2 mb-5 h-4 w-96 max-w-full" />
       {kind === "form" ? (
@@ -217,7 +223,7 @@ export function SettingsSectionSkeleton({ label = "Loading settings", kind = "fo
       ) : (
         <div className="grid gap-2">
           {Array.from({ length: 5 }, (_, i) => (
-            <div key={i} className="flex items-center gap-3 rounded-lg border px-3 py-3">
+            <div key={i} className="flex items-center gap-3 rounded-lg border bg-card px-3 py-3">
               <Skeleton className="h-4 w-40" />
               <Skeleton className="h-3 w-24" />
               <Skeleton className="ml-auto h-7 w-16" />

@@ -6,6 +6,7 @@ import { StatCard } from "@/components/parties/stat-card";
 import { VendorForm } from "@/components/parties/vendor-form";
 import { EmptyState } from "@/components/shared/empty-state";
 import { Pagination } from "@/components/shared/list-controls";
+import { MobileList, MobileListItem } from "@/components/shared/mobile-list";
 import { PageHeader } from "@/components/shared/page-header";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -141,7 +142,20 @@ export default async function VendorPage({
         />
       ) : (
         <>
-          <div className="rounded-xl border">
+          <MobileList label="Purchase bills">
+            {bills.map((bill) => (
+              <MobileListItem
+                key={bill.id}
+                href={`/app/purchases/${bill.id}`}
+                title={<span className="tabular">{bill.vendor_invoice_number || "No number yet"}</span>}
+                subtitle={<span className="tabular">{formatDate(bill.vendor_invoice_date ?? bill.created_at)}</span>}
+                value={formatINR(bill.total_paise)}
+                valueHint={bill.status === "posted" ? `Paid ${formatINR(bill.amount_paid_paise)}` : undefined}
+                badges={bill.status === "posted" ? <StatusBadge status={bill.payment_status} /> : <StatusBadge status={bill.status} />}
+              />
+            ))}
+          </MobileList>
+          <div className="hidden overflow-x-auto rounded-xl border bg-card md:block">
             <Table>
               <TableHeader>
                 <TableRow>

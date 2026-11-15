@@ -3,7 +3,7 @@ import { LegalPage, PLACEHOLDER, type LegalSection } from "@/components/marketin
 
 export const metadata: Metadata = {
   title: "Terms of service (draft)",
-  description: "Placeholder draft of the EkDum terms of service, pending legal review.",
+  description: "Placeholder draft of the Sethly terms of service, pending legal review.",
   alternates: { canonical: "/terms" },
 };
 
@@ -11,15 +11,15 @@ const SECTIONS: LegalSection[] = [
   {
     heading: "About these terms",
     paragraphs: [
-      `EkDum is provided by ${PLACEHOLDER.company}, ${PLACEHOLDER.address}. Once reviewed and published, these terms will be the agreement between that company and the business that signs up.`,
+      `Sethly is provided by ${PLACEHOLDER.company}, ${PLACEHOLDER.address}. Once reviewed and published, these terms will be the agreement between that company and the business that signs up.`,
     ],
   },
   {
     heading: "Your account",
     bullets: [
       "You must give accurate details when you sign up and keep them up to date.",
-      "The person who creates the business is its owner in EkDum and controls who else gets access.",
-      "You are responsible for your staff's use of EkDum, and for keeping passwords and shared counter devices secure.",
+      "The person who creates the business is its owner in Sethly and controls who else gets access.",
+      "You are responsible for your staff's use of Sethly, and for keeping passwords and shared counter devices secure.",
       "Tell us promptly if you think someone has used your account without permission.",
     ],
   },
@@ -27,7 +27,7 @@ const SECTIONS: LegalSection[] = [
     heading: "Acceptable use",
     paragraphs: ["You agree not to:"],
     bullets: [
-      "use EkDum for anything unlawful, including issuing false or misleading invoices;",
+      "use Sethly for anything unlawful, including issuing false or misleading invoices;",
       "try to access another business's data, or to break or overload the service;",
       "send spam or messages your customers have not agreed to receive, by email or WhatsApp;",
       "resell or copy the service without our written permission.",
@@ -36,26 +36,26 @@ const SECTIONS: LegalSection[] = [
   {
     heading: "Your data",
     paragraphs: [
-      "The records you put into EkDum belong to you. You give us permission to store and process them in order to run the service, as described in the privacy policy.",
+      "The records you put into Sethly belong to you. You give us permission to store and process them in order to run the service, as described in the privacy policy.",
     ],
   },
   {
     heading: "GST and tax accuracy",
     paragraphs: [
-      "EkDum calculates tax and formats invoices from the settings and details that you enter: your GST scheme, GSTIN, HSN codes, GST rates, prices and place of supply. You are responsible for those being correct, and for your invoices, returns and filings.",
-      "EkDum is a billing tool, not tax advice. It does not file returns and does not generate e-invoices or e-way bills. Please confirm your setup with your Chartered Accountant.",
+      "Sethly calculates tax and formats invoices from the settings and details that you enter: your GST scheme, GSTIN, HSN codes, GST rates, prices and place of supply. You are responsible for those being correct, and for your invoices, returns and filings.",
+      "Sethly is a billing tool, not tax advice. It does not file returns and does not generate e-invoices or e-way bills. Please confirm your setup with your Chartered Accountant.",
     ],
   },
   {
     heading: "Beta and pricing",
     paragraphs: [
-      "EkDum is currently in beta, and early access is free during the beta. Features may change. Paid plans have not been announced; when they are, their terms will be added here before anyone is charged.",
+      "Sethly is currently in beta, and early access is free during the beta. Features may change. Paid plans have not been announced; when they are, their terms will be added here before anyone is charged.",
     ],
   },
   {
     heading: "Availability",
     paragraphs: [
-      "We work to keep EkDum available and your data safe, but we do not promise uninterrupted service, especially during the beta. Offline billing depends on your device and browser; bills made offline are stored on that device until they sync, so do not clear the browser's data while bills are waiting.",
+      "We work to keep Sethly available and your data safe, but we do not promise uninterrupted service, especially during the beta. Offline billing depends on your device and browser; bills made offline are stored on that device until they sync, so do not clear the browser's data while bills are waiting.",
     ],
   },
   {
@@ -73,7 +73,7 @@ const SECTIONS: LegalSection[] = [
   {
     heading: "Ending your use",
     paragraphs: [
-      "You can stop using EkDum at any time. We may suspend or close an account that breaks these terms or puts the service or other users at risk. The final terms will describe how you can get a copy of your data when an account is closed.",
+      "You can stop using Sethly at any time. We may suspend or close an account that breaks these terms or puts the service or other users at risk. The final terms will describe how you can get a copy of your data when an account is closed.",
     ],
   },
   {
@@ -90,7 +90,7 @@ export default function TermsPage() {
   return (
     <LegalPage
       title="Terms of service"
-      intro="The ground rules for using EkDum, in plain English."
+      intro="The ground rules for using Sethly, in plain English."
       sections={SECTIONS}
     />
   );

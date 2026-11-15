@@ -77,7 +77,7 @@ export default async function NotificationsPage() {
                 : "JOBS_SECRET is not set, so the scheduled retry job cannot run. Receipts are still sent right after each sale, but failed ones are not retried on their own."}
             </span>
           </p>
-          <p className="mt-2">Providers and keys are set in the server environment by whoever hosts EkDum for you, not on this page.</p>
+          <p className="mt-2">Providers and keys are set in the server environment by whoever hosts Sethly for you, not on this page.</p>
         </InfoBox>
         <InfoBox title="Failed receipts">
           {canSeeJobs ? (

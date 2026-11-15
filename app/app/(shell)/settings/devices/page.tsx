@@ -114,7 +114,7 @@ export default async function DevicesPage({ searchParams }: { searchParams: Prom
           }
         />
       ) : (
-        <div className="overflow-x-auto rounded-xl border">
+        <div className="overflow-x-auto rounded-xl border bg-card">
           <table className="w-full min-w-[40rem] text-sm">
             <thead className="border-b bg-muted/40 text-left text-xs text-muted-foreground">
               <tr>

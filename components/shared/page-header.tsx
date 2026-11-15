@@ -16,20 +16,25 @@ export function PageHeader({
   className?: string;
 }) {
   return (
-    <div className={cn("mb-5 flex flex-wrap items-start justify-between gap-3", className)}>
+    <div className={cn("mb-5 flex flex-wrap items-end justify-between gap-x-4 gap-y-3", className)}>
       <div className="min-w-0">
         {backHref ? (
           <Link
             href={backHref}
-            className="mb-1 inline-flex items-center gap-0.5 text-xs text-muted-foreground hover:text-foreground"
+            className="-ml-2 mb-1 inline-flex h-9 items-center gap-0.5 rounded-lg px-2 text-sm font-medium text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
           >
-            <ChevronLeft className="size-3.5" /> Back
+            <ChevronLeft className="size-4" aria-hidden /> Back
           </Link>
         ) : null}
-        <h1 className="truncate text-xl font-semibold tracking-tight">{title}</h1>
-        {description ? <p className="mt-0.5 text-sm text-muted-foreground">{description}</p> : null}
+        <h1 className="truncate text-[22px] leading-tight font-bold tracking-tight sm:text-2xl">{title}</h1>
+        {description ? <p className="mt-1 text-sm text-muted-foreground">{description}</p> : null}
       </div>
-      {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
+      {actions ? (
+        // Phones: one row that scrolls sideways instead of wrapping into a stack of buttons.
+        <div className="-mx-4 flex w-[calc(100%+2rem)] items-center gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:w-auto sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0 [&>*]:shrink-0">
+          {actions}
+        </div>
+      ) : null}
     </div>
   );
 }

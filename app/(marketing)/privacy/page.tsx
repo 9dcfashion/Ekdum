@@ -3,7 +3,7 @@ import { LegalPage, PLACEHOLDER, type LegalSection } from "@/components/marketin
 
 export const metadata: Metadata = {
   title: "Privacy policy (draft)",
-  description: "Placeholder draft of the EkDum privacy policy, pending legal review. Outlines what data we collect, how it is used and where it is stored.",
+  description: "Placeholder draft of the Sethly privacy policy, pending legal review. Outlines what data we collect, how it is used and where it is stored.",
   alternates: { canonical: "/privacy" },
 };
 
@@ -11,8 +11,8 @@ const SECTIONS: LegalSection[] = [
   {
     heading: "Who we are",
     paragraphs: [
-      `EkDum is operated by ${PLACEHOLDER.company}, ${PLACEHOLDER.address}, and is powered by NineAgents. In this draft, "we" means that company and "you" means the shop owner or staff member using EkDum.`,
-      "Your shop's own customers and vendors also appear in EkDum because you enter them. For that information you decide what is collected and why, and we handle it on your behalf.",
+      `Sethly is operated by ${PLACEHOLDER.company}, ${PLACEHOLDER.address}, and is powered by NineAgents. In this draft, "we" means that company and "you" means the shop owner or staff member using Sethly.`,
+      "Your shop's own customers and vendors also appear in Sethly because you enter them. For that information you decide what is collected and why, and we handle it on your behalf.",
     ],
   },
   {
@@ -39,13 +39,13 @@ const SECTIONS: LegalSection[] = [
   {
     heading: "Where it is stored",
     paragraphs: [
-      "The EkDum database and file storage are hosted in India (Mumbai region). Some processors listed below may handle limited data, such as an email being delivered, on servers outside India. The final policy will set this out for each processor.",
+      "The Sethly database and file storage are hosted in India (Mumbai region). Some processors listed below may handle limited data, such as an email being delivered, on servers outside India. The final policy will set this out for each processor.",
       "On devices where you use the billing counter, a copy of your product list and any bills waiting to sync are kept in the browser's storage so that billing works offline.",
     ],
   },
   {
     heading: "Who processes data for us",
-    paragraphs: ["We use a small number of service providers to run EkDum. They process data only to provide their service to us."],
+    paragraphs: ["We use a small number of service providers to run Sethly. They process data only to provide their service to us."],
     bullets: [
       "Supabase: database, authentication and file storage.",
       "Vercel: hosting of the web application.",
@@ -62,14 +62,14 @@ const SECTIONS: LegalSection[] = [
   {
     heading: "Your rights",
     paragraphs: [
-      "You can view and correct most of your information inside EkDum, and download reports as CSV. You can ask us for access to, correction of or deletion of your personal data, and you can withdraw consent where we rely on it. The final policy will describe these rights under applicable Indian law, including the Digital Personal Data Protection Act, 2023, and how to raise a grievance.",
-      "If you are a customer of a shop that uses EkDum, please contact that shop first. They control the records they hold about you.",
+      "You can view and correct most of your information inside Sethly, and download reports as CSV. You can ask us for access to, correction of or deletion of your personal data, and you can withdraw consent where we rely on it. The final policy will describe these rights under applicable Indian law, including the Digital Personal Data Protection Act, 2023, and how to raise a grievance.",
+      "If you are a customer of a shop that uses Sethly, please contact that shop first. They control the records they hold about you.",
     ],
   },
   {
     heading: "Cookies",
     paragraphs: [
-      "EkDum uses the cookies and browser storage needed to keep you signed in and to make offline billing work. The final policy will list them, along with any analytics we add.",
+      "Sethly uses the cookies and browser storage needed to keep you signed in and to make offline billing work. The final policy will list them, along with any analytics we add.",
     ],
   },
   {
@@ -86,7 +86,7 @@ export default function PrivacyPage() {
   return (
     <LegalPage
       title="Privacy policy"
-      intro="This is how we plan to handle the information you put into EkDum, in plain English."
+      intro="This is how we plan to handle the information you put into Sethly, in plain English."
       sections={SECTIONS}
     />
   );

@@ -2,31 +2,38 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useAppRouter as useRouter } from "@/lib/use-app-router";
-import { NativeSelect } from "@/components/shared/field";
 import { SETTINGS_NAV, activeSettingsHref } from "@/lib/settings/nav";
 import { cn } from "@/lib/utils";
 
-/** Settings sub-navigation: a select on phones, wrapping tabs from the sm breakpoint up. */
+/** Settings sub-navigation: scrolling chips on phones, wrapping tabs from the sm breakpoint up. */
 export function SettingsNav() {
   const pathname = usePathname();
-  const router = useRouter();
   const active = activeSettingsHref(pathname);
 
   return (
     <div className="no-print mb-6">
-      <div className="sm:hidden">
-        <label htmlFor="settings-section" className="sr-only">
-          Settings section
-        </label>
-        <NativeSelect id="settings-section" value={active} onChange={(e) => router.push(e.target.value)} className="h-9">
-          {SETTINGS_NAV.map((item) => (
-            <option key={item.href} value={item.href}>
-              {item.label}
-            </option>
-          ))}
-        </NativeSelect>
-      </div>
+      {/* Phones: one row of chips that scrolls sideways, so every section stays one tap away. */}
+      <nav aria-label="Settings sections" className="-mx-4 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:hidden">
+        <ul className="flex gap-2">
+          {SETTINGS_NAV.map((item) => {
+            const isActive = item.href === active;
+            return (
+              <li key={item.href} className="shrink-0">
+                <Link
+                  href={item.href}
+                  aria-current={isActive ? "page" : undefined}
+                  className={cn(
+                    "inline-flex h-9 items-center rounded-full border px-3.5 text-sm font-medium whitespace-nowrap outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+                    isActive ? "border-navy bg-navy text-white" : "bg-card text-muted-foreground",
+                  )}
+                >
+                  {item.label}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
       <nav aria-label="Settings sections" className="hidden flex-wrap gap-x-1 gap-y-0.5 border-b sm:flex">
         {SETTINGS_NAV.map((item) => {
           const isActive = item.href === active;
@@ -38,7 +45,7 @@ export function SettingsNav() {
               className={cn(
                 "-mb-px rounded-t-md border-b-2 px-2.5 py-2 text-sm whitespace-nowrap outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50",
                 isActive
-                  ? "border-primary font-medium text-primary"
+                  ? "border-saffron font-semibold text-navy"
                   : "border-transparent text-muted-foreground hover:border-border hover:text-foreground",
               )}
             >

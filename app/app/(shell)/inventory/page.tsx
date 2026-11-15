@@ -5,6 +5,7 @@ import { AdjustStockDialog } from "@/components/inventory/adjust-stock-dialog";
 import { OutletFilter } from "@/components/inventory/outlet-filter";
 import { EmptyState } from "@/components/shared/empty-state";
 import { FilterSelect, Pagination, SearchInput } from "@/components/shared/list-controls";
+import { MobileList, MobileListItem } from "@/components/shared/mobile-list";
 import { PageHeader } from "@/components/shared/page-header";
 import { StatusBadge, type Tone } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
@@ -178,7 +179,7 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
             href={viewHref(v.value)}
             aria-current={view === v.value ? "page" : undefined}
             className={cn(
-              "rounded-lg border px-3 py-1.5 text-sm transition-colors hover:bg-muted",
+              "rounded-lg border bg-card px-3 py-1.5 text-sm transition-colors hover:bg-muted",
               view === v.value ? "border-primary bg-primary/5 font-medium text-primary" : "text-muted-foreground",
             )}
           >
@@ -229,7 +230,27 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
         )
       ) : (
         <>
-          <div className="overflow-x-auto rounded-xl border">
+          {/* Phones: tap a product to open its ledger, which has the Adjust button. */}
+          <MobileList label={`Stock at ${outlet.name}`}>
+            {pageRows.map((r) => (
+              <MobileListItem
+                key={r.id}
+                href={`/app/inventory/${r.id}?outlet=${outlet.id}`}
+                title={r.name}
+                subtitle={r.sku ? <span className="tabular">{r.sku}</span> : undefined}
+                value={
+                  <span className={cn(r.quantity < 0 && "text-red-700")}>
+                    {formatQty(r.quantity)} <span className="text-xs font-normal text-muted-foreground">{r.unit_code}</span>
+                  </span>
+                }
+                valueHint={r.threshold === null ? "No low-stock limit" : `Limit ${formatQty(r.threshold)}`}
+                badges={
+                  r.status === "ok" ? undefined : <StatusBadge label={STATUS_BADGE[r.status].label} tone={STATUS_BADGE[r.status].tone} />
+                }
+              />
+            ))}
+          </MobileList>
+          <div className="hidden overflow-x-auto rounded-xl border bg-card md:block">
             <table className="w-full min-w-[640px] text-sm">
               <thead className="border-b bg-muted/50 text-left text-xs text-muted-foreground">
                 <tr>

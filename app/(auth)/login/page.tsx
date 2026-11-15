@@ -20,7 +20,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
 
   return (
     <>
-      <h1 className="text-2xl font-semibold tracking-tight">Welcome back</h1>
+      <h1 className="text-2xl font-extrabold tracking-tight">Welcome back</h1>
       <p className="mt-1 text-sm text-muted-foreground">Sign in to your shop.</p>
 
       {!isSupabaseConfigured() ? (
@@ -42,7 +42,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       <LoginForm next={sp.next} />
 
       <p className="mt-6 text-center text-sm text-muted-foreground">
-        New to EkDum?{" "}
+        New to Sethly?{" "}
         <Link href="/signup" className="font-medium text-primary hover:underline">
           Create an account
         </Link>

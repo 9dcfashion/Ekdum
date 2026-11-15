@@ -16,7 +16,7 @@ export default async function DataExportPage() {
     >
       <ul className="grid gap-2 md:grid-cols-2">
         {EXPORT_ENTITIES.map((entity) => (
-          <li key={entity.key} className="flex items-center justify-between gap-3 rounded-xl border px-3 py-2.5 text-sm">
+          <li key={entity.key} className="flex items-center justify-between gap-3 rounded-xl border bg-card px-3 py-2.5 text-sm">
             <div className="min-w-0">
               <p className="font-medium">{entity.label}</p>
               <p className="text-xs text-muted-foreground">{entity.description}</p>

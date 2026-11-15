@@ -83,10 +83,15 @@ export function OnboardingWizard({ data }: { data: WizardData }) {
       </ol>
 
       <div className="rounded-2xl border bg-background p-5 shadow-xs sm:p-7">
-        <p className="text-xs font-medium text-muted-foreground">
-          Step {data.step} of {STEPS.length}
-        </p>
-        <h1 className="mt-1 text-xl font-semibold tracking-tight">{current.title}</h1>
+        <div className="flex items-center gap-3">
+          <p className="shrink-0 text-xs font-semibold text-muted-foreground">
+            Step {data.step} of {STEPS.length}
+          </p>
+          <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted" aria-hidden>
+            <div className="h-full rounded-full bg-saffron transition-[width]" style={{ width: `${(data.step / STEPS.length) * 100}%` }} />
+          </div>
+        </div>
+        <h1 className="mt-3 text-2xl font-bold tracking-tight">{current.title}</h1>
         <p className="mb-6 text-sm text-muted-foreground">{current.blurb}</p>
 
         {data.step === 1 ? <BusinessStep data={data} /> : null}

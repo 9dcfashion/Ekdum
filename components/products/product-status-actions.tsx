@@ -44,7 +44,7 @@ export function ProductStatusActions({ id, name, isActive }: { id: string; name:
   }
 
   return (
-    <section className="mt-6 rounded-xl border p-4">
+    <section className="mt-6 rounded-xl border bg-card p-4">
       <h2 className="text-sm font-semibold">Remove from billing</h2>
       <p className="mt-0.5 text-xs text-muted-foreground">
         Deactivating hides the product from billing and keeps all its bills and stock history. Deleting is only

@@ -6,6 +6,7 @@ import { PartyTabs } from "@/components/parties/party-tabs";
 import { StatCard } from "@/components/parties/stat-card";
 import { EmptyState } from "@/components/shared/empty-state";
 import { Pagination } from "@/components/shared/list-controls";
+import { MobileList, MobileListItem } from "@/components/shared/mobile-list";
 import { PageHeader } from "@/components/shared/page-header";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -121,7 +122,22 @@ export default async function CustomerPage({
         />
       ) : (
         <>
-          <div className="rounded-xl border">
+          <MobileList label="Bills">
+            {invoices.map((inv) => (
+              <MobileListItem
+                key={inv.id}
+                href={`/app/sales/${inv.id}`}
+                title={<span className="tabular">{inv.invoice_number}</span>}
+                subtitle={<span className="tabular">{formatDate(inv.invoice_date)}</span>}
+                value={formatINR(inv.total_paise)}
+                valueHint={
+                  inv.amount_due_paise > 0 ? <span className="font-medium text-amber-700">{formatINR(inv.amount_due_paise)} due</span> : undefined
+                }
+                badges={inv.status === "cancelled" ? <StatusBadge status={inv.status} /> : undefined}
+              />
+            ))}
+          </MobileList>
+          <div className="hidden overflow-x-auto rounded-xl border bg-card md:block">
             <Table>
               <TableHeader>
                 <TableRow>

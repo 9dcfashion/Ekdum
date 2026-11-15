@@ -150,7 +150,7 @@ export default async function ShipmentsPage({ searchParams }: { searchParams: Pr
                   href={tabHref(t.key)}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "flex h-10 items-center gap-1.5 rounded-lg border px-3 text-sm font-medium whitespace-nowrap outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:h-8",
+                    "flex h-10 items-center gap-1.5 rounded-lg border bg-card px-3 text-sm font-medium whitespace-nowrap outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:h-8",
                     active ? "border-primary bg-primary text-primary-foreground" : "bg-background text-muted-foreground hover:text-foreground",
                   )}
                 >
@@ -233,7 +233,7 @@ export default async function ShipmentsPage({ searchParams }: { searchParams: Pr
                 <li key={s.id}>
                   <Link
                     href={`/app/shipments/${s.id}`}
-                    className="block rounded-xl border p-3 outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:bg-muted"
+                    className="block rounded-xl border bg-card p-3 outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:bg-muted"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <p className="min-w-0 truncate font-medium">{s.recipient_name}</p>
@@ -269,7 +269,7 @@ export default async function ShipmentsPage({ searchParams }: { searchParams: Pr
           </ul>
 
           {/* Desktop: table */}
-          <div className="hidden rounded-xl border md:block">
+          <div className="hidden rounded-xl border bg-card md:block">
             <Table>
               <TableHeader>
                 <TableRow>

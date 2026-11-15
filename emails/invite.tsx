@@ -12,12 +12,12 @@ export interface InviteEmailProps {
 
 export function InviteEmail({ businessName, inviterName, inviteeName, roleName, acceptUrl, expiresInDays }: InviteEmailProps) {
   return (
-    <EmailLayout preview={`${inviterName} invited you to ${businessName} on EkDum`} heading="EkDum">
+    <EmailLayout preview={`${inviterName} invited you to ${businessName} on Sethly`} heading="Sethly">
       <Text style={textStyle}>Hi{inviteeName ? ` ${inviteeName}` : ""},</Text>
       <Text style={textStyle}>
-        {inviterName} has invited you to join <strong>{businessName}</strong> on EkDum as <strong>{roleName}</strong>.
+        {inviterName} has invited you to join <strong>{businessName}</strong> on Sethly as <strong>{roleName}</strong>.
       </Text>
-      <Button href={acceptUrl} style={buttonStyle("#4338CA")}>
+      <Button href={acceptUrl} style={buttonStyle("#191D3D")}>
         Accept invite
       </Button>
       <Text style={{ ...textStyle, color: "#71717a", fontSize: 12, marginTop: 16 }}>
@@ -35,7 +35,7 @@ export function inviteEmailText(p: InviteEmailProps): string {
   return [
     `Hi${p.inviteeName ? ` ${p.inviteeName}` : ""},`,
     "",
-    `${p.inviterName} has invited you to join ${p.businessName} on EkDum as ${p.roleName}.`,
+    `${p.inviterName} has invited you to join ${p.businessName} on Sethly as ${p.roleName}.`,
     "",
     `Accept the invite: ${p.acceptUrl}`,
     "",

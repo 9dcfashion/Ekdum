@@ -3,7 +3,7 @@ import { LegalPage, PLACEHOLDER, type LegalSection } from "@/components/marketin
 
 export const metadata: Metadata = {
   title: "Refund policy (draft)",
-  description: "Placeholder draft of the EkDum refund and cancellation policy, pending legal review.",
+  description: "Placeholder draft of the Sethly refund and cancellation policy, pending legal review.",
   alternates: { canonical: "/refund-policy" },
 };
 
@@ -11,7 +11,7 @@ const SECTIONS: LegalSection[] = [
   {
     heading: "Where things stand today",
     paragraphs: [
-      "EkDum is in beta and early access is free. We do not charge anything and we do not take payments for EkDum itself, so right now there is nothing to refund.",
+      "Sethly is in beta and early access is free. We do not charge anything and we do not take payments for Sethly itself, so right now there is nothing to refund.",
     ],
   },
   {
@@ -28,7 +28,7 @@ const SECTIONS: LegalSection[] = [
   {
     heading: "Payments between you and your customers",
     paragraphs: [
-      "EkDum records the payments your shop receives (cash, UPI, card and so on) but does not collect or hold that money. Refunds to your own customers are between you and them. EkDum helps you record them with a cancellation or a credit note.",
+      "Sethly records the payments your shop receives (cash, UPI, card and so on) but does not collect or hold that money. Refunds to your own customers are between you and them. Sethly helps you record them with a cancellation or a credit note.",
     ],
   },
   {
@@ -41,7 +41,7 @@ export default function RefundPolicyPage() {
   return (
     <LegalPage
       title="Refund and cancellation policy"
-      intro="Short version: EkDum is free during the beta, so there is nothing to refund yet."
+      intro="Short version: Sethly is free during the beta, so there is nothing to refund yet."
       sections={SECTIONS}
     />
   );

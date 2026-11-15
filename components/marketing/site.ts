@@ -1,8 +1,8 @@
 /** Shared copy and link lists for the public marketing pages. */
-export const SITE_NAME = "EkDum";
-export const SITE_TITLE = "EkDum: GST billing, POS and inventory for Indian shops";
+export const SITE_NAME = "Sethly";
+export const SITE_TITLE = "Sethly: simple GST billing, stock and sales for Indian shops";
 export const SITE_DESCRIPTION =
-  "EkDum is a shop OS for Indian retailers: GST billing and POS, inventory, purchases, staff roles, digital receipts, courier dispatch log and an owner dashboard, in one panel. Powered by NineAgents.";
+  "Sethly is the simple way to run your shop: GST bills in seconds, stock that updates itself, purchase bills, staff logins and today's sales, on your phone, tablet or computer. Powered by NineAgents.";
 
 export const NAV_LINKS = [
   { href: "/#features", label: "Features" },

@@ -12,7 +12,7 @@ export default async function ResetPasswordPage() {
   if (!(await getUser())) redirect("/login?error=link");
   return (
     <>
-      <h1 className="text-2xl font-semibold tracking-tight">Choose a new password</h1>
+      <h1 className="text-2xl font-extrabold tracking-tight">Choose a new password</h1>
       <p className="mt-1 text-sm text-muted-foreground">You will use this the next time you sign in.</p>
       <ResetPasswordForm />
     </>

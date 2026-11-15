@@ -3,25 +3,43 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
-import { NAV_GROUPS, NAV_ITEMS } from "./nav";
+import { NAV_GROUPS, NEW_BILL, allowedItems, canBill, isActivePath } from "./nav";
 
-/** Sidebar links, filtered by the permissions the server passed down. Hiding a link is UX only; pages re-check. */
+/** The big orange "New bill" button that sits above the menu. */
+export function NewBillButton({ permissions, compact = false, onNavigate }: { permissions: string[]; compact?: boolean; onNavigate?: () => void }) {
+  if (!canBill(permissions)) return null;
+  return (
+    <Link
+      href={NEW_BILL.href}
+      onClick={onNavigate}
+      aria-label={compact ? NEW_BILL.label : undefined}
+      className={cn(
+        "flex items-center justify-center gap-2 rounded-xl bg-saffron font-semibold text-navy shadow-sm transition-colors outline-none hover:bg-saffron/90 focus-visible:ring-3 focus-visible:ring-ring/50",
+        compact ? "size-12" : "h-11 w-full text-[15px]",
+      )}
+    >
+      <NEW_BILL.icon className={compact ? "size-6" : "size-5"} aria-hidden />
+      {compact ? null : NEW_BILL.label}
+    </Link>
+  );
+}
+
+/** Desktop sidebar links, grouped. Hiding a link is UX only; pages re-check permissions. */
 export function SidebarNav({ permissions, onNavigate }: { permissions: string[]; onNavigate?: () => void }) {
   const pathname = usePathname();
-  const allowed = new Set(permissions);
-  const items = NAV_ITEMS.filter((item) => item.perms.some((p) => allowed.has(p)));
+  const items = allowedItems(permissions);
 
   return (
-    <nav aria-label="Main" className="flex flex-col gap-4">
+    <nav aria-label="Main" className="flex flex-col gap-5">
       {NAV_GROUPS.map((group) => {
         const groupItems = items.filter((i) => i.group === group);
         if (groupItems.length === 0) return null;
         return (
           <div key={group}>
-            <p className="mb-1 px-2.5 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">{group}</p>
+            <p className="mb-1.5 px-3 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">{group}</p>
             <ul className="grid gap-0.5">
               {groupItems.map((item) => {
-                const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
+                const active = isActivePath(pathname, item.href);
                 return (
                   <li key={item.href}>
                     <Link
@@ -29,13 +47,11 @@ export function SidebarNav({ permissions, onNavigate }: { permissions: string[];
                       onClick={onNavigate}
                       aria-current={active ? "page" : undefined}
                       className={cn(
-                        "flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                        active
-                          ? "bg-primary/10 font-medium text-primary"
-                          : "text-foreground/80 hover:bg-muted hover:text-foreground",
+                        "flex h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+                        active ? "bg-navy text-white shadow-sm" : "text-foreground/75 hover:bg-muted hover:text-foreground",
                       )}
                     >
-                      <item.icon className="size-4 shrink-0" aria-hidden />
+                      <item.icon className="size-[18px] shrink-0" aria-hidden />
                       {item.label}
                     </Link>
                   </li>
@@ -45,6 +61,44 @@ export function SidebarNav({ permissions, onNavigate }: { permissions: string[];
           </div>
         );
       })}
+    </nav>
+  );
+}
+
+/** Tablet rail: icon over a short label, one column. */
+export function RailNav({ permissions }: { permissions: string[] }) {
+  const pathname = usePathname();
+  const items = allowedItems(permissions);
+
+  return (
+    <nav aria-label="Main">
+      <ul className="grid gap-1">
+        {items.map((item) => {
+          const active = isActivePath(pathname, item.href);
+          return (
+            <li key={item.href}>
+              <Link
+                href={item.href}
+                aria-current={active ? "page" : undefined}
+                className={cn(
+                  "group flex flex-col items-center gap-1 rounded-xl px-1 py-2 text-[11px] font-semibold transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+                  active ? "text-navy" : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                <span
+                  className={cn(
+                    "flex h-8 w-12 items-center justify-center rounded-full transition-colors",
+                    active ? "bg-navy text-white" : "group-hover:bg-muted",
+                  )}
+                >
+                  <item.icon className="size-5" aria-hidden />
+                </span>
+                {item.label}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
     </nav>
   );
 }

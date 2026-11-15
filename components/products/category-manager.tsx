@@ -130,7 +130,7 @@ export function CategoryManager({ categories, canManage }: { categories: Categor
           }
         />
       ) : (
-        <ul className="divide-y rounded-xl border">
+        <ul className="divide-y rounded-xl border bg-card">
           {tops.flatMap((top) => [row(top, null), ...childrenOf(top.id).map((child) => row(child, top))])}
         </ul>
       )}

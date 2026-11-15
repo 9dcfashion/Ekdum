@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Plus, Users } from "lucide-react";
 import { EmptyState } from "@/components/shared/empty-state";
 import { FilterSelect, Pagination, SearchInput } from "@/components/shared/list-controls";
+import { MobileList, MobileListItem } from "@/components/shared/mobile-list";
 import { PageHeader } from "@/components/shared/page-header";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
@@ -96,7 +97,29 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
         )
       ) : (
         <>
-          <div className="rounded-xl border">
+          <MobileList label="Customers">
+            {customers.map((c) => {
+              const due = dues.get(c.id) ?? 0;
+              const place = [c.city, stateName(c.state_code)].filter(Boolean).join(", ");
+              const details = [
+                ...(c.gstin ? [{ label: "GSTIN", value: c.gstin }] : []),
+                ...(place ? [{ label: "City / State", value: place }] : []),
+              ];
+              return (
+                <MobileListItem
+                  key={c.id}
+                  href={`/app/customers/${c.id}`}
+                  title={c.name}
+                  subtitle={c.phone ? <span className="tabular">{formatMobile(c.phone)}</span> : undefined}
+                  value={due > 0 ? <span className="text-amber-700">{formatINR(due)}</span> : undefined}
+                  valueHint={due > 0 ? "Due" : undefined}
+                  badges={c.whatsapp_opt_in ? <StatusBadge label="WhatsApp opted in" tone="green" /> : undefined}
+                  details={details}
+                />
+              );
+            })}
+          </MobileList>
+          <div className="hidden overflow-x-auto rounded-xl border bg-card md:block">
             <Table>
               <TableHeader>
                 <TableRow>

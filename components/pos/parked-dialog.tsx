@@ -71,7 +71,7 @@ function ParkedList({
       {bills.map((bill) => {
         const confirm = asking?.id === bill.id ? asking.action : null;
         return (
-          <li key={bill.id} className="rounded-lg border p-2.5">
+          <li key={bill.id} className="rounded-lg border bg-card p-2.5">
             <div className="flex items-center gap-3">
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-medium">{bill.customerLabel}</p>

@@ -2,16 +2,16 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "EkDum",
-    short_name: "EkDum",
-    description: "GST billing, POS, inventory, purchases, staff and dispatch for Indian shops, in one panel.",
+    name: "Sethly",
+    short_name: "Sethly",
+    description: "Simple GST billing, stock, purchases and daily sales for Indian businesses.",
     id: "/",
     start_url: "/app/pos",
     scope: "/",
     display: "standalone",
     orientation: "any",
     lang: "en-IN",
-    theme_color: "#4338CA",
+    theme_color: "#191D3D",
     background_color: "#ffffff",
     categories: ["business", "finance", "productivity"],
     icons: [

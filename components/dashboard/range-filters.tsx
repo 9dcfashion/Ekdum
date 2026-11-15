@@ -51,7 +51,7 @@ export function RangeFilters({
       ) : null}
 
       {showDates ? (
-        <div role="group" aria-label="Date range" className="flex max-w-full overflow-x-auto rounded-lg border bg-background p-0.5">
+        <div role="group" aria-label="Date range" className="flex max-w-full gap-1 overflow-x-auto rounded-full border bg-background p-1 [scrollbar-width:none]">
           {RANGE_PRESETS.map((p) => {
             const active = p.value === preset;
             return (
@@ -67,8 +67,8 @@ export function RangeFilters({
                   )
                 }
                 className={cn(
-                  "h-7 shrink-0 rounded-md px-2.5 text-sm whitespace-nowrap outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50",
-                  active ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                  "h-8 shrink-0 rounded-full px-3.5 text-sm font-medium whitespace-nowrap outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50",
+                  active ? "bg-navy text-white shadow-sm" : "text-muted-foreground hover:bg-muted hover:text-foreground",
                 )}
               >
                 {p.label}

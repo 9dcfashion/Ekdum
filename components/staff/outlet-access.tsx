@@ -53,7 +53,7 @@ export function OutletAccessFields({
         <span>Only selected outlets</span>
       </label>
       {!allOutlets ? (
-        <div className="ml-6 grid max-h-44 gap-1.5 overflow-y-auto rounded-lg border p-2.5">
+        <div className="ml-6 grid max-h-44 gap-1.5 overflow-y-auto rounded-lg border bg-card p-2.5">
           {outlets.length === 0 ? <p className="text-xs text-muted-foreground">No outlets to choose from.</p> : null}
           {outlets.map((o) => (
             <label key={o.id} className="flex items-center gap-2 text-sm">

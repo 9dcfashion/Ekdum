@@ -151,7 +151,7 @@ export function SupplierPicker({
           return (
             <div key={group.title ?? gi} role="group" aria-label={group.title ?? undefined}>
               {group.title ? <p className="mb-1.5 text-xs font-semibold tracking-wide text-muted-foreground uppercase">{group.title}</p> : null}
-              <ul className="divide-y overflow-hidden rounded-xl border">
+              <ul className="divide-y overflow-hidden rounded-xl border bg-card">
                 {group.rows.map((v, i) => {
                   const index = offset + i;
                   const isActive = index === current;

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { History, MailPlus, ShieldCheck, Users } from "lucide-react";
 import { EmptyState } from "@/components/shared/empty-state";
 import { FilterSelect, Pagination, SearchInput } from "@/components/shared/list-controls";
+import { MobileList, MobileListItem } from "@/components/shared/mobile-list";
 import { PageHeader } from "@/components/shared/page-header";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { InviteDialog, type RoleOption } from "@/components/staff/invite-dialog";
@@ -177,43 +178,67 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
             }
           />
         ) : (
-          <div className="overflow-x-auto rounded-xl border">
-            <table className="w-full min-w-[46rem] text-sm">
-              <thead className="border-b bg-muted/40 text-left text-xs text-muted-foreground">
-                <tr>
-                  <th className="px-3 py-2 font-medium">Name</th>
-                  <th className="px-3 py-2 font-medium">Role</th>
-                  <th className="px-3 py-2 font-medium">Outlet access</th>
-                  <th className="px-3 py-2 font-medium">Status</th>
-                  <th className="px-3 py-2 font-medium">Last active</th>
-                  <th className="px-3 py-2 text-right font-medium">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y">
-                {pageRows.map((m) => (
-                  <tr key={m.id} className={m.isActive ? undefined : "bg-muted/20 text-muted-foreground"}>
-                    <td className="px-3 py-2.5">
-                      <p className="font-medium text-foreground">{m.name}</p>
-                      {m.email && m.email !== m.name ? <p className="text-xs text-muted-foreground">{m.email}</p> : null}
-                    </td>
-                    <td className="px-3 py-2.5">
-                      <Link href={`/app/staff/roles/${m.roleId}`} className="hover:underline">
-                        {m.roleName}
-                      </Link>
-                    </td>
-                    <td className="max-w-56 px-3 py-2.5">{outletSummary(m.allOutlets, m.outletIds, outletNames)}</td>
-                    <td className="px-3 py-2.5">
-                      <StatusBadge status={m.isActive ? "active" : "inactive"} />
-                    </td>
-                    <td className="tabular px-3 py-2.5 whitespace-nowrap">{m.lastActiveAt ? formatDateTime(m.lastActiveAt) : "Never"}</td>
-                    <td className="px-3 py-2.5">
+          <>
+            {/* Phones: no detail page, so the card is not a link and carries the row's actions. */}
+            <MobileList label="Members">
+              {pageRows.map((m) => (
+                <MobileListItem
+                  key={m.id}
+                  className={m.isActive ? undefined : "text-muted-foreground"}
+                  title={m.name}
+                  subtitle={m.email && m.email !== m.name ? m.email : undefined}
+                  badges={m.isActive ? null : <StatusBadge status="inactive" />}
+                  details={[
+                    { label: "Role", value: m.roleName },
+                    { label: "Last active", value: m.lastActiveAt ? formatDateTime(m.lastActiveAt) : "Never" },
+                    { label: "Outlet access", value: outletSummary(m.allOutlets, m.outletIds, outletNames) },
+                  ]}
+                  actions={
+                    <div className="w-full [&_button]:h-10 [&>div]:justify-start">
                       <MemberActions member={m} roles={assignableRoles} outlets={activeOutlets} viewerIsOwner={viewerIsOwner} />
-                    </td>
+                    </div>
+                  }
+                />
+              ))}
+            </MobileList>
+            <div className="hidden overflow-x-auto rounded-xl border bg-card md:block">
+              <table className="w-full min-w-[46rem] text-sm">
+                <thead className="border-b bg-muted/40 text-left text-xs text-muted-foreground">
+                  <tr>
+                    <th className="px-3 py-2 font-medium">Name</th>
+                    <th className="px-3 py-2 font-medium">Role</th>
+                    <th className="px-3 py-2 font-medium">Outlet access</th>
+                    <th className="px-3 py-2 font-medium">Status</th>
+                    <th className="px-3 py-2 font-medium">Last active</th>
+                    <th className="px-3 py-2 text-right font-medium">Actions</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="divide-y">
+                  {pageRows.map((m) => (
+                    <tr key={m.id} className={m.isActive ? undefined : "bg-muted/20 text-muted-foreground"}>
+                      <td className="px-3 py-2.5">
+                        <p className="font-medium text-foreground">{m.name}</p>
+                        {m.email && m.email !== m.name ? <p className="text-xs text-muted-foreground">{m.email}</p> : null}
+                      </td>
+                      <td className="px-3 py-2.5">
+                        <Link href={`/app/staff/roles/${m.roleId}`} className="hover:underline">
+                          {m.roleName}
+                        </Link>
+                      </td>
+                      <td className="max-w-56 px-3 py-2.5">{outletSummary(m.allOutlets, m.outletIds, outletNames)}</td>
+                      <td className="px-3 py-2.5">
+                        <StatusBadge status={m.isActive ? "active" : "inactive"} />
+                      </td>
+                      <td className="tabular px-3 py-2.5 whitespace-nowrap">{m.lastActiveAt ? formatDateTime(m.lastActiveAt) : "Never"}</td>
+                      <td className="px-3 py-2.5">
+                        <MemberActions member={m} roles={assignableRoles} outlets={activeOutlets} viewerIsOwner={viewerIsOwner} />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
         <Pagination page={page} pageSize={PAGE_SIZE} total={filtered.length} />
       </section>
@@ -238,7 +263,7 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
             {invites.map((invite) => {
               const expired = isExpired(invite.expires_at);
               return (
-                <li key={invite.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border px-3 py-2.5 text-sm">
+                <li key={invite.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card px-3 py-2.5 text-sm">
                   <div className="min-w-0">
                     <p className="flex flex-wrap items-center gap-2 font-medium">
                       <span className="truncate">{invite.full_name ? `${invite.full_name} (${invite.email})` : invite.email}</span>

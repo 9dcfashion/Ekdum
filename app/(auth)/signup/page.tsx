@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "Create your account" };
 export default function SignupPage() {
   return (
     <>
-      <h1 className="text-2xl font-semibold tracking-tight">Start your shop on EkDum</h1>
+      <h1 className="text-2xl font-extrabold tracking-tight">Start your shop on Sethly</h1>
       <p className="mt-1 text-sm text-muted-foreground">Free to set up. Your first bill is about five minutes away.</p>
       <SignupForm />
       <p className="mt-6 text-center text-sm text-muted-foreground">

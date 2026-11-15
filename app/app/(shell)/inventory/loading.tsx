@@ -1,3 +1,4 @@
+import { FiltersSkeleton, TableSkeleton } from "@/components/shared/skeletons";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export default function Loading() {
@@ -5,16 +6,8 @@ export default function Loading() {
     <div aria-busy="true" aria-label="Loading inventory">
       <Skeleton className="mb-2 h-7 w-40" />
       <Skeleton className="mb-5 h-4 w-80 max-w-full" />
-      <div className="mb-4 flex flex-wrap gap-2">
-        <Skeleton className="h-8 w-64" />
-        <Skeleton className="h-8 w-32" />
-        <Skeleton className="h-8 w-32" />
-      </div>
-      <div className="grid gap-2">
-        {Array.from({ length: 8 }, (_, i) => (
-          <Skeleton key={i} className="h-10 w-full" />
-        ))}
-      </div>
+      <FiltersSkeleton count={2} />
+      <TableSkeleton rows={8} columns={6} />
     </div>
   );
 }

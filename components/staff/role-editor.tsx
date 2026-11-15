@@ -151,7 +151,7 @@ export function RoleEditor({
         {groups.map((group) => {
           const allOn = group.items.every((i) => selectedSet.has(i.key));
           return (
-            <div key={group.name} role="group" aria-label={`${group.name} permissions`} className="rounded-xl border p-3">
+            <div key={group.name} role="group" aria-label={`${group.name} permissions`} className="rounded-xl border bg-card p-3">
               <div className="mb-2 flex min-h-6 items-center justify-between gap-2">
                 <h3 className="text-sm font-semibold">{group.name}</h3>
                 {!lockedPermissions && group.items.length > 1 ? (

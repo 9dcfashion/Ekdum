@@ -78,7 +78,7 @@ export default async function CouriersPage({ searchParams }: { searchParams: Pro
       ) : (
         <ul className="grid gap-2">
           {couriers.map((c) => (
-            <li key={c.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border px-3 py-2.5 text-sm">
+            <li key={c.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card px-3 py-2.5 text-sm">
               <div className="min-w-0 flex-1">
                 <p className="flex flex-wrap items-center gap-2 font-medium">
                   {c.name}

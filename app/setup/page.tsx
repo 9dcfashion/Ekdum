@@ -53,7 +53,7 @@ export default function SetupPage() {
       <Logo />
       <h1 className="mt-8 text-2xl font-semibold tracking-tight">Connect your database</h1>
       <p className="mt-1 text-sm text-muted-foreground">
-        EkDum is running, but it is not connected to Supabase yet. Five steps and you are in.
+        Sethly is running, but it is not connected to Supabase yet. Five steps and you are in.
       </p>
       <ol className="mt-6 space-y-4">
         {STEPS.map((step, i) => (

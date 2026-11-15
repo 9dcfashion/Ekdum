@@ -1,7 +1,8 @@
-import { Logo, PoweredBy } from "@/components/brand";
+import Link from "next/link";
+import { Logo, LogoMark, PoweredBy } from "@/components/brand";
 import { BottomNav } from "@/components/app/bottom-nav";
-import { SidebarNav } from "@/components/app/sidebar-nav";
-import { BusinessSwitcher, MobileNav, OutletSwitcher, UserMenu, type ShellData } from "@/components/app/topbar";
+import { NewBillButton, RailNav, SidebarNav } from "@/components/app/sidebar-nav";
+import { BusinessSwitcher, OutletSwitcher, UserMenu, type ShellData } from "@/components/app/topbar";
 import { requireContext } from "@/lib/auth/context";
 
 export default async function ShellLayout({ children }: { children: React.ReactNode }) {
@@ -22,31 +23,50 @@ export default async function ShellLayout({ children }: { children: React.ReactN
   };
 
   return (
-    <div className="flex min-h-dvh">
-      <aside className="no-print sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r bg-sidebar lg:flex">
-        <div className="flex h-14 items-center px-4">
-          <Logo href="/app" />
+    <div className="flex min-h-dvh bg-canvas">
+      {/* Desktop: full sidebar */}
+      <aside className="no-print sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r bg-sidebar lg:flex">
+        <div className="flex h-16 items-center px-5">
+          <Logo href="/app" className="h-7" />
         </div>
-        <div className="px-3 pb-3">
+        <div className="grid gap-3 px-3 pb-4">
           <BusinessSwitcher data={data} />
+          <NewBillButton permissions={data.permissions} />
         </div>
         <div className="flex-1 overflow-y-auto px-3 pb-4">
           <SidebarNav permissions={data.permissions} />
         </div>
-        <PoweredBy className="border-t px-4 py-3" />
+        <PoweredBy className="border-t px-5 py-3" />
+      </aside>
+
+      {/* Tablet: icon rail */}
+      <aside className="no-print sticky top-0 hidden h-dvh w-[88px] shrink-0 flex-col items-center border-r bg-sidebar md:flex lg:hidden">
+        <div className="flex h-16 items-center">
+          <Link href="/app" aria-label="Sethly home" className="rounded-md outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
+            <LogoMark className="size-9" />
+          </Link>
+        </div>
+        <div className="pb-3">
+          <NewBillButton permissions={data.permissions} compact />
+        </div>
+        <div className="w-full flex-1 overflow-y-auto px-2 pb-4">
+          <RailNav permissions={data.permissions} />
+        </div>
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="no-print sticky top-0 z-30 flex h-14 items-center gap-2 border-b bg-background/95 px-3 backdrop-blur sm:px-5">
-          <MobileNav data={data} />
-          <Logo href="/app" className="lg:hidden" />
-          <div className="ml-auto flex items-center gap-3">
+        <header className="no-print sticky top-0 z-30 flex h-16 items-center gap-2 border-b bg-background/95 px-4 backdrop-blur sm:px-6">
+          <Logo href="/app" className="h-6 md:hidden" />
+          <div className="hidden min-w-0 md:block lg:hidden">
+            <BusinessSwitcher data={data} variant="inline" />
+          </div>
+          <div className="ml-auto flex items-center gap-2 sm:gap-3">
             <OutletSwitcher data={data} />
             <UserMenu data={data} />
           </div>
         </header>
         {/* Bottom padding on phones keeps content clear of the bottom bar. */}
-        <main className="mx-auto w-full max-w-7xl flex-1 px-3 pt-5 pb-24 sm:px-5 lg:pb-5">{children}</main>
+        <main className="mx-auto w-full max-w-7xl flex-1 px-4 pt-5 pb-28 sm:px-6 md:pb-8 lg:pt-6">{children}</main>
         <BottomNav data={data} />
       </div>
     </div>

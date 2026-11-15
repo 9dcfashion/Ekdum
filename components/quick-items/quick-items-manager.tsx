@@ -219,7 +219,7 @@ export function QuickItemsManager({
       </div>
 
       {items.length > 0 ? (
-        <ul className="divide-y rounded-xl border">
+        <ul className="divide-y rounded-xl border bg-card">
           {items.map((item, i) => (
             <li key={item.id} className="flex items-center gap-2 px-3 py-2.5">
               <div className="flex flex-col">

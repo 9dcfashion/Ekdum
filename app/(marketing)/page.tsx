@@ -1,27 +1,28 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import {
-  ArrowDown,
   ArrowRight,
+  BarChart3,
+  Boxes,
   Check,
   ChevronDown,
   MapPin,
-  ScanLine,
+  MessageCircle,
+  Monitor,
+  Printer,
+  ReceiptText,
+  ShieldCheck,
   ShoppingBag,
-  Star,
+  Smartphone,
+  Tablet,
+  Truck,
+  Users,
   WifiOff,
 } from "lucide-react";
 import { TAGLINE } from "@/components/brand";
 import { JsonLd } from "@/components/marketing/json-ld";
-import {
-  BillingMock,
-  DashboardMock,
-  OfflineChip,
-  PurchaseMock,
-  RolesMock,
-  ShipmentMock,
-  StockMock,
-} from "@/components/marketing/mocks";
+import { DashboardMock, OfflineChip, StockMock } from "@/components/marketing/mocks";
+import { PhoneMock } from "@/components/marketing/phone-mock";
 import { Receipt } from "@/components/marketing/receipt";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE } from "@/components/marketing/site";
 import { absoluteUrl, env } from "@/lib/env";
@@ -47,44 +48,27 @@ export const metadata: Metadata = {
 };
 
 const CONTAINER = "mx-auto w-full max-w-6xl px-4 sm:px-6";
-const CTA_PRIMARY =
-  "inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-brand px-6 text-base font-semibold text-white transition-colors hover:bg-brand/90 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none";
-const CTA_SECONDARY =
-  "inline-flex h-12 items-center justify-center gap-2 rounded-xl border px-6 text-base font-semibold transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none";
-
-/** A highlighter stroke in saffron behind a few words. */
-function Marker({ children }: { children: React.ReactNode }) {
-  return (
-    <span className="bg-[linear-gradient(transparent_60%,var(--saffron)_60%,var(--saffron)_92%,transparent_92%)] whitespace-nowrap">
-      {children}
-    </span>
-  );
-}
+const FOCUS = "outline-none focus-visible:ring-3 focus-visible:ring-ring/60";
+const CTA_PRIMARY = cn(
+  "inline-flex h-13 items-center justify-center gap-2 rounded-2xl bg-saffron px-7 text-base font-bold text-navy shadow-md shadow-saffron/25 transition-colors hover:bg-saffron/90",
+  FOCUS,
+);
+const CTA_SECONDARY = cn(
+  "inline-flex h-13 items-center justify-center gap-2 rounded-2xl border-2 border-navy/15 bg-white px-7 text-base font-bold text-navy transition-colors hover:border-navy/30",
+  FOCUS,
+);
 
 function Eyebrow({ children, tone = "dark" }: { children: React.ReactNode; tone?: "dark" | "light" }) {
   return (
-    <p
-      className={cn(
-        "flex items-center gap-2 font-mono text-xs font-semibold tracking-[0.18em] uppercase",
-        tone === "light" ? "text-white/80" : "text-brand",
-      )}
-    >
-      <span aria-hidden className="h-0.5 w-6 bg-saffron" />
-      {children}
-    </p>
+    <p className={cn("text-sm font-bold tracking-wide", tone === "light" ? "text-saffron" : "text-[#c46a00]")}>{children}</p>
   );
 }
 
-function Bullets({ items, tone = "dark" }: { items: string[]; tone?: "dark" | "light" }) {
+function SectionTitle({ id, children, className }: { id: string; children: React.ReactNode; className?: string }) {
   return (
-    <ul className={cn("mt-6 space-y-3 text-[15px]", tone === "light" ? "text-white/90" : "text-foreground/80")}>
-      {items.map((item) => (
-        <li key={item} className="flex gap-3">
-          <Check className={cn("mt-1 size-4 shrink-0", tone === "light" ? "text-saffron" : "text-brand")} strokeWidth={3} aria-hidden />
-          <span>{item}</span>
-        </li>
-      ))}
-    </ul>
+    <h2 id={id} className={cn("mt-2 text-3xl leading-[1.1] font-extrabold tracking-tight text-balance sm:text-[2.75rem]", className)}>
+      {children}
+    </h2>
   );
 }
 
@@ -92,353 +76,302 @@ function Bullets({ items, tone = "dark" }: { items: string[]; tone?: "dark" | "l
 
 function Hero() {
   return (
-    <section aria-labelledby="hero-title" className="overflow-hidden">
-      <div className={cn(CONTAINER, "grid items-center gap-12 pt-10 pb-16 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:gap-10 lg:pt-16 lg:pb-24")}>
-        <div>
-          <p className="inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-medium">
-            <span aria-hidden className="size-1.5 rounded-full bg-saffron" />
-            Shop OS for Indian retailers. Free early access.
+    <section aria-labelledby="hero-title" className="relative overflow-hidden bg-gradient-to-b from-[#fff7ec] via-white to-white">
+      <div className={cn(CONTAINER, "grid items-center gap-12 pt-10 pb-16 sm:pt-14 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:gap-8 lg:pt-20 lg:pb-24")}>
+        <div className="text-center lg:text-left">
+          <p className="inline-flex items-center gap-2 rounded-full border border-saffron/30 bg-white px-3.5 py-1.5 text-sm font-semibold text-navy shadow-xs">
+            <span aria-hidden className="size-2 rounded-full bg-mint" />
+            Har seth ka smart saathi
           </p>
-          <h1 id="hero-title" className="mt-5 text-4xl leading-[1.05] font-black tracking-tight sm:text-6xl lg:text-7xl">
-            Billing ho ya stock, sab <Marker>ekdum sorted.</Marker>
+          <h1 id="hero-title" className="mt-5 text-[2.6rem] leading-[1.04] font-extrabold tracking-tight text-balance sm:text-6xl lg:text-[4.25rem]">
+            Run your shop from your <span className="text-saffron">phone.</span>
           </h1>
-          <p className="mt-6 max-w-xl text-lg leading-relaxed text-muted-foreground">
-            EkDum runs your shop counter and your back office from one panel: GST billing and POS, inventory, purchases,
-            staff roles, digital receipts and courier dispatch. It keeps billing even when the internet does not.
+          <p className="mx-auto mt-5 max-w-xl text-lg leading-relaxed text-muted-foreground lg:mx-0">
+            Make GST bills, keep stock right and see today&apos;s sales in a few taps. Sethly works on the phone, tablet or
+            computer you already have.
           </p>
-          <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+          <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-center lg:justify-start">
             <Link href="/signup" className={CTA_PRIMARY}>
-              Start free <ArrowRight className="size-4" aria-hidden />
+              Start free <ArrowRight className="size-5" aria-hidden />
             </Link>
             <Link href="/#how-it-works" className={CTA_SECONDARY}>
               See how it works
             </Link>
           </div>
-          <ul className="mt-8 flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground">
-            {["Tax invoice, bill of supply, cash memo", "58mm, 80mm and A4 printing", "Data hosted in India"].map((item) => (
+          <ul className="mt-7 flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm font-medium text-navy/80 lg:justify-start">
+            {["Free while in beta", "No card needed", "Set up in minutes"].map((item) => (
               <li key={item} className="flex items-center gap-1.5">
-                <Check className="size-4 text-brand" strokeWidth={3} aria-hidden /> {item}
+                <Check className="size-4 text-success" strokeWidth={3} aria-hidden /> {item}
               </li>
             ))}
           </ul>
         </div>
 
-        {/* The counter: a printer slot with a freshly printed bill */}
-        <div className="relative mx-auto w-full max-w-sm lg:max-w-none">
+        <div className="relative mx-auto">
+          <div aria-hidden className="absolute inset-x-6 top-10 bottom-0 -z-0 rounded-[3rem] bg-saffron/15 blur-2xl" />
+          <PhoneMock className="relative mx-auto" />
+          <OfflineChip className="absolute -top-3 -left-8 hidden -rotate-3 sm:inline-flex lg:-left-20" />
           <div
-            className="relative rounded-[2rem] bg-brand px-4 pb-12 sm:px-8"
-            style={{
-              backgroundImage: "radial-gradient(circle, rgba(255,255,255,0.14) 1px, transparent 1.5px)",
-              backgroundSize: "18px 18px",
-            }}
+            aria-hidden
+            className="absolute -right-6 -bottom-4 hidden rotate-2 items-center gap-2 rounded-xl bg-white px-3 py-2 text-xs font-semibold text-navy shadow-lg sm:flex lg:-right-20"
           >
-            <div aria-hidden className="mx-auto h-4 w-[19rem] max-w-full rounded-b-2xl bg-neutral-950/60 shadow-inner" />
-            <Receipt className="mx-auto -mt-1 w-[17rem] max-w-full motion-safe:animate-in motion-safe:duration-700 motion-safe:fade-in motion-safe:slide-in-from-top-6" />
-            <OfflineChip className="absolute bottom-4 left-3 -rotate-2 sm:left-5" />
+            <span className="flex size-6 items-center justify-center rounded-full bg-mint/20 text-[#0b7f76]">
+              <MessageCircle className="size-3.5" />
+            </span>
+            Bill sent on WhatsApp
           </div>
-          <p className="mt-3 text-center text-xs text-muted-foreground">
-            Sample 80mm thermal bill. Shop details are illustrative.
-          </p>
         </div>
       </div>
     </section>
   );
 }
 
-/* ------------------------------------------------------ Problem → solution */
+/* ------------------------------------------------------------ Trust strip */
 
-const SWAPS = [
-  {
-    before: "Billing software stuck on one PC at the counter",
-    after: "Bill from any PC, tablet or phone, right in the browser",
-  },
-  {
-    before: "Stock written in a register that never matches the shelf",
-    after: "Every sale and purchase updates stock, with a ledger that shows why",
-  },
-  {
-    before: "Purchase bills piled up in a drawer",
-    after: "Purchase bills entered once, with the photo attached",
-  },
-  {
-    before: "Courier slips lost somewhere in WhatsApp chats",
-    after: "A dispatch log with receipt photo and tracking link",
-  },
-  {
-    before: "The day's sale added up on a calculator at night",
-    after: "An owner dashboard that already has the total",
-  },
+const TRUST = [
+  { icon: ReceiptText, label: "GST-ready bills" },
+  { icon: WifiOff, label: "Bills even offline" },
+  { icon: MapPin, label: "Data stored in India" },
+  { icon: Smartphone, label: "Phone, tablet, PC" },
 ];
 
-function ProblemSolution() {
+function TrustStrip() {
   return (
-    <section aria-labelledby="problem-title" className="border-y bg-muted/40 py-16 lg:py-24">
-      <div className={CONTAINER}>
-        <div className="max-w-2xl">
-          <Eyebrow>Pehle aur ab</Eyebrow>
-          <h2 id="problem-title" className="mt-3 text-3xl leading-tight font-black tracking-tight sm:text-5xl">
-            Paanch jagah ka kaam, ek panel mein.
-          </h2>
-          <p className="mt-4 text-lg text-muted-foreground">
-            Most shops run on a billing PC, a stock register, a drawer of purchase bills and a phone full of courier
-            photos. Nothing talks to anything else. EkDum puts them in one place.
-          </p>
-        </div>
-
-        <ul className="mt-10 space-y-3">
-          {SWAPS.map((swap, index) => (
-            <li
-              key={swap.before}
-              className="grid overflow-hidden rounded-2xl border bg-card md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] md:items-stretch"
-            >
-              {/* Ruled ledger paper for the old way */}
-              <p
-                className="relative py-4 pr-4 pl-10 text-[15px] text-muted-foreground italic"
-                style={{
-                  backgroundImage: "repeating-linear-gradient(transparent 0 27px, rgba(0,0,0,0.06) 27px 28px)",
-                }}
-              >
-                <span aria-hidden className="absolute inset-y-0 left-6 w-px bg-destructive/40" />
-                <span className="sr-only">Before: </span>
-                {swap.before}
-              </p>
-              <span aria-hidden className="flex items-center justify-center border-y bg-saffron px-3 py-1 text-neutral-950 md:border-x md:border-y-0">
-                <ArrowDown className="size-4 md:hidden" />
-                <ArrowRight className="hidden size-4 md:block" />
-              </span>
-              <p className="flex items-center gap-3 p-4 text-[15px] font-medium">
-                <span aria-hidden className="font-mono text-xs text-brand">
-                  0{index + 1}
-                </span>
-                <span className="sr-only">With EkDum: </span>
-                {swap.after}
-              </p>
-            </li>
-          ))}
-        </ul>
-      </div>
+    <section aria-label="Highlights" className="border-y bg-white">
+      <ul className={cn(CONTAINER, "grid grid-cols-2 gap-x-4 gap-y-4 py-6 md:grid-cols-4")}>
+        {TRUST.map((t) => (
+          <li key={t.label} className="flex items-center gap-3 text-sm font-semibold sm:text-[15px]">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-navy text-white">
+              <t.icon className="size-5" aria-hidden />
+            </span>
+            {t.label}
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }
 
 /* --------------------------------------------------------------- Features */
 
-function FeatureText({
-  id,
-  eyebrow,
-  title,
-  body,
-  bullets,
-  tone = "dark",
-}: {
-  id: string;
-  eyebrow: string;
-  title: string;
-  body: string;
-  bullets: string[];
-  tone?: "dark" | "light";
-}) {
-  return (
-    <div>
-      <Eyebrow tone={tone}>{eyebrow}</Eyebrow>
-      <h3 id={id} className="mt-3 text-2xl leading-tight font-black tracking-tight sm:text-4xl">
-        {title}
-      </h3>
-      <p className={cn("mt-4 text-base leading-relaxed", tone === "light" ? "text-white/80" : "text-muted-foreground")}>{body}</p>
-      <Bullets items={bullets} tone={tone} />
-    </div>
-  );
-}
+const FEATURES = [
+  {
+    icon: ReceiptText,
+    tint: "bg-saffron/15 text-[#b85f00]",
+    title: "Bills in seconds",
+    body: "Tap the items, take cash, UPI or card, and print or WhatsApp the bill. Sethly works out CGST, SGST or IGST for you.",
+  },
+  {
+    icon: Boxes,
+    tint: "bg-mint/15 text-[#0b7f76]",
+    title: "Stock that updates itself",
+    body: "Every sale and purchase changes the stock on its own. Get a warning before something runs out.",
+  },
+  {
+    icon: ShoppingBag,
+    tint: "bg-sky-100 text-sky-700",
+    title: "Purchase bills, sorted",
+    body: "Enter a supplier's bill once and snap a photo of the paper copy. Stock goes up when you save.",
+  },
+  {
+    icon: BarChart3,
+    tint: "bg-violet-100 text-violet-700",
+    title: "Today's sales, any time",
+    body: "Open your phone and see sales, bills, cash and UPI for the day. Download reports for your CA.",
+  },
+  {
+    icon: Users,
+    tint: "bg-rose-100 text-rose-700",
+    title: "Staff with the right access",
+    body: "Give each person their own login. Cashiers bill, managers manage, and cost prices stay private.",
+  },
+  {
+    icon: Truck,
+    tint: "bg-navy/10 text-navy",
+    title: "Courier log with proof",
+    body: "Note every parcel with the tracking number and a photo of the courier receipt.",
+  },
+];
 
 function Features() {
   return (
-    <section id="features" aria-labelledby="features-title" className="scroll-mt-20 pt-16 lg:pt-24">
+    <section id="features" aria-labelledby="features-title" className="scroll-mt-20 bg-canvas py-16 lg:py-24">
       <div className={CONTAINER}>
-        <div className="max-w-2xl">
-          <Eyebrow>What is inside</Eyebrow>
-          <h2 id="features-title" className="mt-3 text-3xl leading-tight font-black tracking-tight sm:text-5xl">
-            Counter se courier tak, sab ek jagah.
-          </h2>
+        <div className="mx-auto max-w-2xl text-center">
+          <Eyebrow>Everything in one app</Eyebrow>
+          <SectionTitle id="features-title">All your shop needs. Nothing it doesn&apos;t.</SectionTitle>
           <p className="mt-4 text-lg text-muted-foreground">
-            Six parts of the shop, built to work together. Everything below is in the product today.
+            No complicated menus. Big buttons, plain words, and the jobs you do every day right on the first screen.
           </p>
         </div>
-      </div>
-
-      {/* Billing: the main act, on a full indigo band */}
-      <article aria-labelledby="feature-billing" className="mt-12 bg-brand py-14 text-white lg:py-20">
-        <div className={cn(CONTAINER, "grid items-center gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:gap-16")}>
-          <FeatureText
-            id="feature-billing"
-            tone="light"
-            eyebrow="Billing and POS"
-            title="GST bill, seconds mein. Sahi tax, har baar."
-            body="A fast billing screen made for the counter, with a barcode scanner or without. EkDum works out the tax for each bill, so your cashier only has to pick the items."
-            bullets={[
-              "Tax invoice, bill of supply or cash memo, chosen by your GST scheme",
-              "CGST + SGST or IGST worked out automatically from the place of supply",
-              "B2B bills with the customer's GSTIN, and quick B2C walk-in bills",
-              "Split payments across cash, UPI and card, and discounts with a limit for each role",
-              "58mm or 80mm thermal print, A4 PDF, and a UPI QR on the bill",
-              "Receipts by email or WhatsApp, plus a public invoice link (WhatsApp needs your own WhatsApp Business setup)",
-              "Works offline at the counter and syncs the bills when the internet is back",
-            ]}
-          />
-          <BillingMock />
-        </div>
-      </article>
-
-      <div className={cn(CONTAINER, "space-y-16 py-16 lg:space-y-28 lg:py-24")}>
-        {/* Inventory: mock first on desktop */}
-        <article aria-labelledby="feature-inventory" className="grid items-center gap-8 lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)] lg:gap-20">
-          <div className="relative order-last lg:order-first">
-            <div aria-hidden className="absolute -inset-3 -rotate-2 rounded-3xl bg-saffron/20" />
-            <StockMock className="relative" />
-          </div>
-          <FeatureText
-            id="feature-inventory"
-            eyebrow="Inventory"
-            title="Stock ka hisaab, bina register ke."
-            body="Every sale, purchase and return moves stock on its own. When the count on the shelf is different, adjust it with a reason and the ledger keeps the trail."
-            bullets={[
-              "A stock ledger for every product, showing each movement and the running balance",
-              "Adjustments for damage, loss or a recount, with a reason",
-              "Low-stock alerts before the shelf goes empty",
-              "Separate stock for each outlet if you run more than one",
-            ]}
-          />
-        </article>
-
-        {/* Purchases: text first, mock offset to the right */}
-        <article aria-labelledby="feature-purchases" className="grid items-center gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] lg:gap-20">
-          <FeatureText
-            id="feature-purchases"
-            eyebrow="Purchases"
-            title="Maal aaya? Bill daalo, stock apne aap update."
-            body="Enter the vendor's bill once and attach a photo or PDF of the paper copy. Stock goes up when you save it, and the bill is there the day your accountant asks for it."
-            bullets={[
-              "Purchase bills with a photo or PDF attachment",
-              "Stock updated from the purchase, so nothing is entered twice",
-              "Vendors and their bills in one searchable list",
-            ]}
-          />
-          <div className="relative">
-            <div aria-hidden className="absolute -inset-3 rotate-2 rounded-3xl bg-brand/10" />
-            <PurchaseMock className="relative" />
-          </div>
-        </article>
-
-        {/* Staff and dispatch: an uneven pair */}
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
-          <article aria-labelledby="feature-staff" className="rounded-3xl border bg-muted/40 p-5 sm:p-8">
-            <FeatureText
-              id="feature-staff"
-              eyebrow="Staff roles"
-              title="Har staff ko utna hi access, jitna kaam."
-              body="Give each person their own login. Owner, manager, cashier and dispatch roles come ready, and you can change what each one is allowed to do."
-              bullets={[
-                "Permissions for billing, stock, purchases, reports and settings",
-                "A discount limit for each role, so nobody gives away the margin",
-                "Cost prices hidden from staff who do not need them",
-              ]}
-            />
-            <RolesMock className="mt-8" />
-          </article>
-
-          <article aria-labelledby="feature-dispatch" className="rounded-3xl border bg-muted/40 p-5 sm:p-8">
-            <FeatureText
-              id="feature-dispatch"
-              eyebrow="Dispatch"
-              title="Parcel gaya ya nahi? Photo ke saath proof."
-              body="Log every courier handover from a phone: the courier, the tracking number and a photo of the receipt."
-              bullets={[
-                "Courier log with receipt photo as proof",
-                "Tracking link and status for every shipment",
-                "Pending and stuck parcels are easy to spot",
-              ]}
-            />
-            <ShipmentMock className="mt-8" />
-          </article>
-        </div>
-      </div>
-
-      {/* Dashboard: closes the section on a dark panel */}
-      <div className={CONTAINER}>
-        <article
-          aria-labelledby="feature-dashboard"
-          className="grid items-center gap-8 rounded-3xl bg-neutral-950 p-5 text-white sm:p-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,28rem)] lg:gap-14"
-        >
-          <FeatureText
-            id="feature-dashboard"
-            tone="light"
-            eyebrow="Owner dashboard"
-            title="Raat ko calculator nahi, bas dashboard."
-            body="Open your phone at closing time and the day is already added up, for one outlet or all of them."
-            bullets={[
-              "Sales, bill count, tax collected and the cash, UPI and card split",
-              "Top products, sales by staff member and low-stock items",
-              "Reports you can download as CSV for your accountant",
-            ]}
-          />
-          <DashboardMock />
-        </article>
+        <ul className="mt-10 grid gap-3 sm:mt-12 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
+          {FEATURES.map((f) => (
+            <li key={f.title} className="flex gap-4 rounded-3xl border bg-white p-5 shadow-xs sm:block sm:p-6">
+              <span className={cn("flex size-12 shrink-0 items-center justify-center rounded-2xl", f.tint)}>
+                <f.icon className="size-6" aria-hidden />
+              </span>
+              <div className="min-w-0">
+                <h3 className="text-lg font-bold sm:mt-5">{f.title}</h3>
+                <p className="mt-1.5 leading-relaxed text-muted-foreground sm:mt-2">{f.body}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
       </div>
     </section>
   );
 }
 
-/* ------------------------------------------------------------ Coming soon */
+/* ------------------------------------------------------------ Bill in 3 taps */
 
-const COMING_SOON = [
+const BILL_STEPS = [
+  { title: "Tap the items", body: "Search, scan a barcode, or tap a quick button for loose items." },
+  { title: "Take the payment", body: "Cash, UPI, card, or split between them. Give a discount if you allow it." },
+  { title: "Print or send", body: "58mm or 80mm thermal print, A4 PDF, or straight to the customer's WhatsApp." },
+];
+
+function BillSteps() {
+  return (
+    <section aria-labelledby="billing-title" className="overflow-hidden bg-navy py-16 text-white lg:py-24">
+      <div className={cn(CONTAINER, "grid items-center gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] lg:gap-16")}>
+        <div>
+          <Eyebrow tone="light">Billing</Eyebrow>
+          <SectionTitle id="billing-title">A GST bill in three taps.</SectionTitle>
+          <p className="mt-4 max-w-xl text-lg text-white/75">
+            Tax invoice, bill of supply or cash memo, picked for your GST scheme. The tax is worked out for every line, so
+            your staff only has to pick the items.
+          </p>
+          <ol className="mt-10 grid gap-4">
+            {BILL_STEPS.map((step, index) => (
+              <li key={step.title} className="flex gap-4 rounded-2xl bg-white/[0.06] p-4 ring-1 ring-white/10 sm:p-5">
+                <span
+                  aria-hidden
+                  className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-saffron text-lg font-extrabold text-navy"
+                >
+                  {index + 1}
+                </span>
+                <div>
+                  <h3 className="text-lg font-bold">
+                    <span className="sr-only">Step {index + 1}: </span>
+                    {step.title}
+                  </h3>
+                  <p className="mt-1 text-white/70">{step.body}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </div>
+        <div className="relative mx-auto w-full max-w-sm">
+          <div className="rounded-[2rem] bg-white/[0.06] px-4 pt-0 pb-10 ring-1 ring-white/10 sm:px-8">
+            <div aria-hidden className="mx-auto h-4 w-[19rem] max-w-full rounded-b-2xl bg-black/40" />
+            <Receipt className="mx-auto -mt-1 w-[17rem] max-w-full" />
+          </div>
+          <p className="mt-3 text-center text-xs text-white/50">Sample 80mm bill. Shop details are made up.</p>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ------------------------------------------------------------ Any device */
+
+const DEVICES = [
   {
-    icon: Star,
-    title: "Google Business Profile",
-    body: "See and reply to your Google reviews and publish posts, from the same panel.",
+    icon: Smartphone,
+    title: "On your phone",
+    body: "Make a bill at the counter or on the go, and check the day's sales from home.",
   },
   {
-    icon: ShoppingBag,
-    title: "Shopify sync",
-    body: "Keep products, stock and online orders in step with your Shopify store.",
+    icon: Tablet,
+    title: "On a tablet",
+    body: "A big, simple billing screen for the counter. Tap the items, take the money, done.",
   },
   {
-    icon: ScanLine,
-    title: "AI bill scanning",
-    body: "Take a photo of a purchase bill and get a draft entry to check, instead of typing it.",
+    icon: Monitor,
+    title: "On a computer",
+    body: "Barcode scanner and keyboard shortcuts for a busy counter, plus A4 invoices and reports.",
   },
 ];
 
-function ComingSoon() {
+const EXTRAS = [
+  { icon: WifiOff, label: "Keeps billing when the internet drops, and syncs later" },
+  { icon: Printer, label: "58mm, 80mm and A4 printing from your browser" },
+  { icon: MessageCircle, label: "Send bills by WhatsApp or email, with a bill link" },
+  { icon: Smartphone, label: "Add it to your home screen and it opens like an app" },
+];
+
+function Devices() {
   return (
-    <section aria-labelledby="soon-title" className="py-16 lg:py-24">
-      <div className={cn(CONTAINER, "grid gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16")}>
-        <div>
-          <Eyebrow>Coming soon</Eyebrow>
-          <h2 id="soon-title" className="mt-3 text-3xl leading-tight font-black tracking-tight sm:text-4xl">
-            Aage kya aa raha hai.
-          </h2>
-          <p className="mt-4 text-muted-foreground">
-            These are not available yet. We are listing them so you know where EkDum is headed, and we are not promising
-            dates.
+    <section aria-labelledby="devices-title" className="bg-white py-16 lg:py-24">
+      <div className={CONTAINER}>
+        <div className="mx-auto max-w-2xl text-center">
+          <Eyebrow>No new machine needed</Eyebrow>
+          <SectionTitle id="devices-title">Works on the screen you already have.</SectionTitle>
+          <p className="mt-4 text-lg text-muted-foreground">
+            Sethly runs in the browser. Nothing to install, and your data is the same on every device.
           </p>
         </div>
-        <ul className="divide-y divide-dashed rounded-3xl border border-dashed">
-          {COMING_SOON.map((item) => (
-            <li key={item.title} className="flex gap-4 p-5">
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-dashed text-muted-foreground">
-                <item.icon className="size-5" aria-hidden />
+        <ul className="mt-10 grid gap-3 md:mt-12 md:grid-cols-3 md:gap-4">
+          {DEVICES.map((d) => (
+            <li key={d.title} className="flex items-start gap-4 rounded-3xl border bg-canvas p-5 md:block md:p-6 md:text-center">
+              <span className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-white text-navy shadow-xs md:mx-auto">
+                <d.icon className="size-7" aria-hidden />
               </span>
               <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2">
-                  <h3 className="font-semibold">{item.title}</h3>
-                  <span className="rounded-full bg-saffron/20 px-2 py-0.5 text-[11px] font-semibold tracking-wide uppercase">
-                    Coming soon
-                  </span>
-                </div>
-                <p className="mt-1 text-sm text-muted-foreground">{item.body}</p>
+                <h3 className="text-lg font-bold md:mt-4">{d.title}</h3>
+                <p className="mt-1 text-muted-foreground md:mt-2">{d.body}</p>
               </div>
             </li>
           ))}
         </ul>
+        <ul className="mx-auto mt-8 grid max-w-4xl gap-3 sm:grid-cols-2">
+          {EXTRAS.map((e) => (
+            <li key={e.label} className="flex items-center gap-3 rounded-2xl border p-4 text-[15px] font-medium">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-saffron/15 text-[#b85f00]">
+                <e.icon className="size-[18px]" aria-hidden />
+              </span>
+              {e.label}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
+/* -------------------------------------------------------- Know your shop */
+
+function KnowYourShop() {
+  return (
+    <section aria-labelledby="know-title" className="bg-canvas py-16 lg:py-24">
+      <div className={cn(CONTAINER, "grid items-center gap-10 lg:grid-cols-2 lg:gap-16")}>
+        <div>
+          <Eyebrow>Stock and sales</Eyebrow>
+          <SectionTitle id="know-title">Know your shop without the register.</SectionTitle>
+          <p className="mt-4 text-lg text-muted-foreground">
+            Every bill and purchase keeps the stock count right, with a clear trail of why it changed. At closing time the
+            day is already added up.
+          </p>
+          <ul className="mt-6 space-y-3 text-[15px]">
+            {[
+              "Low-stock alerts before the shelf goes empty",
+              "Cash, UPI and card split for the day",
+              "Top products and sales by staff member",
+              "Separate stock for each outlet if you have more than one",
+            ].map((item) => (
+              <li key={item} className="flex gap-3">
+                <Check className="mt-0.5 size-5 shrink-0 text-success" strokeWidth={3} aria-hidden />
+                <span>{item}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div className="grid gap-4">
+          <StockMock />
+          <div className="rounded-3xl bg-navy p-2">
+            <DashboardMock className="ring-0" />
+          </div>
+        </div>
       </div>
     </section>
   );
@@ -447,50 +380,38 @@ function ComingSoon() {
 /* ----------------------------------------------------------- How it works */
 
 const STEPS = [
-  {
-    title: "Sign up and set up your shop",
-    body: "Add your business details, GST scheme, first outlet and how your invoices should look. A short wizard walks you through it.",
-  },
-  {
-    title: "Add your products",
-    body: "Type them in, or import your item list from a CSV file with HSN codes, GST rates and prices.",
-  },
-  {
-    title: "Start billing",
-    body: "Open the billing screen on your counter PC, tablet or phone and make the first bill. Print it or send it.",
-  },
+  { title: "Sign up free", body: "Just your name, email and a password. No card." },
+  { title: "Tell us about your shop", body: "Business name, GST details and how your bill should look. A short guided setup." },
+  { title: "Make your first bill", body: "Add a few products, or import your list from Excel/CSV, and start billing." },
 ];
 
 function HowItWorks() {
   return (
-    <section id="how-it-works" aria-labelledby="how-title" className="scroll-mt-20 border-y bg-muted/40 py-16 lg:py-24">
+    <section id="how-it-works" aria-labelledby="how-title" className="scroll-mt-20 bg-white py-16 lg:py-24">
       <div className={CONTAINER}>
-        <div className="max-w-2xl">
+        <div className="mx-auto max-w-2xl text-center">
           <Eyebrow>How it works</Eyebrow>
-          <h2 id="how-title" className="mt-3 text-3xl leading-tight font-black tracking-tight sm:text-5xl">
-            Teen step, aur dukaan live.
-          </h2>
+          <SectionTitle id="how-title">Start billing today.</SectionTitle>
         </div>
-        <ol className="mt-10 grid gap-8 md:grid-cols-3 md:gap-0">
+        <ol className="mt-10 grid gap-3 md:mt-12 md:grid-cols-3 md:gap-4">
           {STEPS.map((step, index) => (
-            <li key={step.title} className="relative md:pr-8">
-              <div className="flex items-center gap-4">
-                <span aria-hidden className="font-mono text-6xl leading-none font-black text-brand sm:text-7xl">
-                  {index + 1}
-                </span>
-                <span aria-hidden className="h-0.5 flex-1 bg-[repeating-linear-gradient(90deg,var(--saffron)_0_8px,transparent_8px_14px)]" />
+            <li key={step.title} className="flex gap-4 rounded-3xl border p-5 md:block md:p-6">
+              <span aria-hidden className="w-8 shrink-0 text-5xl leading-none font-extrabold text-saffron">
+                {index + 1}
+              </span>
+              <div className="min-w-0">
+                <h3 className="text-xl font-bold md:mt-4">
+                  <span className="sr-only">Step {index + 1}: </span>
+                  {step.title}
+                </h3>
+                <p className="mt-1 text-muted-foreground md:mt-2">{step.body}</p>
               </div>
-              <h3 className="mt-4 text-xl font-bold tracking-tight">
-                <span className="sr-only">Step {index + 1}: </span>
-                {step.title}
-              </h3>
-              <p className="mt-2 text-muted-foreground">{step.body}</p>
             </li>
           ))}
         </ol>
-        <div className="mt-10">
+        <div className="mt-10 text-center">
           <Link href="/signup" className={CTA_PRIMARY}>
-            Set up my shop <ArrowRight className="size-4" aria-hidden />
+            Set up my shop <ArrowRight className="size-5" aria-hidden />
           </Link>
         </div>
       </div>
@@ -502,44 +423,23 @@ function HowItWorks() {
 
 function Pricing() {
   return (
-    <section id="pricing" aria-labelledby="pricing-title" className="scroll-mt-20 py-16 lg:py-24">
-      <div className={cn(CONTAINER, "grid items-center gap-10 lg:grid-cols-2 lg:gap-16")}>
-        <div>
+    <section id="pricing" aria-labelledby="pricing-title" className="scroll-mt-20 bg-canvas py-16 lg:py-24">
+      <div className={CONTAINER}>
+        <div className="mx-auto max-w-xl rounded-[2rem] border bg-white p-6 text-center shadow-sm sm:p-10">
           <Eyebrow>Pricing</Eyebrow>
-          <h2 id="pricing-title" className="mt-3 text-3xl leading-tight font-black tracking-tight sm:text-5xl">
-            Abhi ke liye, free.
-          </h2>
-          <p className="mt-4 text-lg text-muted-foreground">
-            EkDum is in beta, and early access is free while it is. We have not decided pricing yet, so we are not going
-            to show you made-up plans. Paid plans will be announced later.
+          <SectionTitle id="pricing-title">Free while we&apos;re in beta.</SectionTitle>
+          <p className="mt-4 text-muted-foreground">
+            Early access is free for as long as Sethly is in beta. Paid plans have not been decided yet; they will be
+            announced before anyone is charged, and we won&apos;t show you made-up prices.
           </p>
-          <div className="mt-8">
-            <Link href="/signup" className={CTA_PRIMARY}>
-              Get early access <ArrowRight className="size-4" aria-hidden />
-            </Link>
-          </div>
-        </div>
-
-        {/* A shop rate card */}
-        <div className="rotate-1 rounded-2xl bg-neutral-950 p-2 shadow-xl">
-          <div className="rounded-xl border-2 border-dashed border-white/25 p-5 font-mono text-white sm:p-8">
-            <p className="text-center text-xs font-semibold tracking-[0.3em] text-saffron uppercase">Rate card</p>
-            <dl className="mt-6 space-y-5 text-sm sm:text-base">
-              <div className="flex items-baseline gap-2">
-                <dt className="shrink-0">Early access (beta)</dt>
-                <span aria-hidden className="min-w-4 flex-1 border-b-2 border-dotted border-white/30" />
-                <dd className="shrink-0 text-xl font-black text-saffron sm:text-2xl">FREE</dd>
-              </div>
-              <div className="flex items-baseline gap-2">
-                <dt className="shrink-0">Paid plans</dt>
-                <span aria-hidden className="min-w-4 flex-1 border-b-2 border-dotted border-white/30" />
-                <dd className="shrink-0 text-white/70">To be announced</dd>
-              </div>
-            </dl>
-            <p className="mt-6 border-t border-dashed border-white/25 pt-4 text-xs text-white/60">
-              No card needed to sign up. Pricing is not decided yet.
-            </p>
-          </div>
+          <p className="mt-8 text-6xl font-extrabold tracking-tight">
+            ₹0
+            <span className="ml-1 text-lg font-semibold text-muted-foreground">during beta</span>
+          </p>
+          <Link href="/signup" className={cn(CTA_PRIMARY, "mt-8 w-full")}>
+            Get early access <ArrowRight className="size-5" aria-hidden />
+          </Link>
+          <p className="mt-3 text-sm text-muted-foreground">No card needed to sign up.</p>
         </div>
       </div>
     </section>
@@ -550,54 +450,57 @@ function Pricing() {
 
 const FAQS = [
   {
-    q: "Is EkDum GST compliant?",
-    a: "EkDum creates a tax invoice, bill of supply or cash memo depending on the GST scheme you set for your business, with HSN codes and GST rates on each item. It splits tax into CGST + SGST or IGST from the place of supply, and handles both B2B and B2C bills. It does not file returns, and it does not hold any certification. You stay responsible for your GST details being correct, so please check your setup with your CA.",
+    q: "Is it hard to learn?",
+    a: "No. The jobs you do every day (new bill, add purchase, check today's sales) are big buttons on the first screen. A short guided setup gets your shop ready, and you can make your first bill the same day.",
+  },
+  {
+    q: "Are the bills GST compliant?",
+    a: "Sethly makes a tax invoice, bill of supply or cash memo depending on the GST scheme you set, with HSN codes and GST rates on each item. It splits tax into CGST + SGST or IGST from the place of supply, for both B2B and B2C bills. It does not file returns and holds no certification, so please check your setup with your CA.",
   },
   {
     q: "Does it work without internet?",
-    a: "The billing counter does. If the connection drops, you can keep making and printing bills. They are saved on that device and sync when you are back online. You need internet the first time you open the app on a device, and for other screens such as purchases, reports and settings.",
+    a: "The billing counter does. If the connection drops you can keep making and printing bills; they are saved on that device and sync when you are back online. You need internet the first time you open the app on a device, and for screens like purchases, reports and settings.",
   },
   {
     q: "Which printers does it support?",
-    a: "58mm and 80mm thermal receipt printers and normal A4 printers. Printing goes through your browser's print dialog, so the printer has to be installed on that device and show up there. You can also download the invoice as an A4 PDF.",
+    a: "58mm and 80mm thermal receipt printers and normal A4 printers. Printing goes through your browser's print dialog, so the printer has to be installed on that device. You can also download any bill as an A4 PDF.",
   },
   {
     q: "Can my staff have limited access?",
-    a: "Yes. Each staff member gets their own login with a role: owner, manager, cashier or dispatch. You can change what each role is allowed to do, limit how much discount it can give, and hide cost prices from it.",
+    a: "Yes. Each person gets their own login with a role: owner, manager, cashier or dispatch. You choose what each role can do, how much discount it can give, and whether it can see cost prices.",
   },
   {
     q: "Is my data safe?",
-    a: "Your data is hosted in India (Mumbai region). Each business's data is kept separate with access rules enforced in the database itself, and private files such as purchase bill photos are only opened through links that expire. We have not been through a third-party security audit or certification yet, and we would rather tell you that than hint otherwise.",
+    a: "Your data is stored in India (Mumbai region). Each business's data is kept separate by access rules in the database itself, and private files such as purchase bill photos open only through links that expire. We have not had a third-party security audit yet, and we would rather tell you that.",
   },
   {
     q: "Can I move from my current billing software?",
-    a: "You can bring your product list across with a CSV import (names, HSN codes, GST rates and prices), which is usually the biggest job. Old invoices are not imported, so keep your previous software's records for past periods.",
-  },
-  {
-    q: "Does it work on a phone or tablet?",
-    a: "Yes. EkDum runs in the browser on a phone, tablet or PC, and you can add it to the home screen so it opens like an app. Billing is most comfortable on a tablet or PC; dispatch and the dashboard are made for a phone.",
+    a: "Yes, bring your product list across with a CSV import (names, HSN codes, GST rates and prices). Old invoices are not imported, so keep your previous software's records for past periods.",
   },
   {
     q: "What about e-invoicing and e-way bills?",
-    a: "Not yet. EkDum does not generate e-invoices (IRN) or e-way bills today. If your business is required to issue e-invoices, you will still need your current method for that.",
+    a: "Not yet. Sethly does not create e-invoices (IRN) or e-way bills today. If your business must issue e-invoices, keep your current method for those.",
   },
 ];
 
 function Faq() {
   return (
-    <section id="faq" aria-labelledby="faq-title" className="scroll-mt-20 border-t bg-muted/40 py-16 lg:py-24">
-      <div className={cn(CONTAINER, "grid gap-10 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] lg:gap-16")}>
-        <div>
-          <Eyebrow>FAQ</Eyebrow>
-          <h2 id="faq-title" className="mt-3 text-3xl leading-tight font-black tracking-tight sm:text-4xl">
-            Seedhe sawaal, seedhe jawaab.
-          </h2>
-          <p className="mt-4 text-muted-foreground">Honest answers, including the things EkDum does not do yet.</p>
+    <section id="faq" aria-labelledby="faq-title" className="scroll-mt-20 bg-white py-16 lg:py-24">
+      <div className={cn(CONTAINER, "max-w-3xl")}>
+        <div className="text-center">
+          <Eyebrow>Questions</Eyebrow>
+          <SectionTitle id="faq-title">Seedhe sawaal, seedhe jawaab.</SectionTitle>
+          <p className="mt-4 text-muted-foreground">Straight answers, including what Sethly doesn&apos;t do yet.</p>
         </div>
-        <div className="divide-y rounded-2xl border bg-card">
+        <div className="mt-10 grid gap-3">
           {FAQS.map((faq) => (
-            <details key={faq.q} className="group">
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded-2xl p-5 text-left font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/50 [&::-webkit-details-marker]:hidden">
+            <details key={faq.q} className="group rounded-2xl border bg-white open:bg-canvas">
+              <summary
+                className={cn(
+                  "flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 rounded-2xl px-5 py-4 text-left text-[15px] font-bold sm:text-base [&::-webkit-details-marker]:hidden",
+                  FOCUS,
+                )}
+              >
                 {faq.q}
                 <ChevronDown
                   className="size-5 shrink-0 text-muted-foreground transition-transform group-open:rotate-180 motion-reduce:transition-none"
@@ -617,39 +520,37 @@ function Faq() {
 
 function FinalCta() {
   return (
-    <section aria-labelledby="cta-title" className="bg-brand text-white">
-      <div className={cn(CONTAINER, "flex flex-col items-start gap-8 py-16 lg:flex-row lg:items-end lg:justify-between lg:py-24")}>
-        <div>
-          <h2 id="cta-title" className="text-4xl leading-[1.05] font-black tracking-tight sm:text-6xl">
-            Poora dhandha,
-            <br />
-            <span className="text-saffron">ekdum sorted.</span>
+    <section aria-labelledby="cta-title" className="bg-white pb-16 lg:pb-24">
+      <div className={CONTAINER}>
+        <div className="relative overflow-hidden rounded-[2rem] bg-navy px-6 py-12 text-center text-white sm:px-12 lg:py-16">
+          <div aria-hidden className="pointer-events-none absolute -right-8 -bottom-8 grid grid-cols-3 gap-2 opacity-90">
+            {["bg-saffron", "bg-saffron", "bg-saffron", "bg-saffron", "bg-white/10", "bg-mint", "bg-white/10", "bg-white/10", "bg-white/10"].map((c, i) => (
+              <span key={i} className={cn("size-10 rounded-xl sm:size-14", c)} />
+            ))}
+          </div>
+          <h2 id="cta-title" className="relative text-4xl leading-[1.05] font-extrabold tracking-tight text-balance sm:text-5xl">
+            Business, made <span className="text-saffron">simple.</span>
           </h2>
-          <p className="mt-5 max-w-xl text-lg text-white/80">
-            Set up your shop today and make your first GST bill. Early access is free while EkDum is in beta.
+          <p className="relative mx-auto mt-5 max-w-xl text-lg text-white/75">
+            Set up your shop and make your first GST bill in minutes. Free while Sethly is in beta.
           </p>
-          <ul className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-sm text-white/80">
-            <li className="flex items-center gap-1.5">
-              <WifiOff className="size-4 text-saffron" aria-hidden /> Bills offline, syncs later
-            </li>
-            <li className="flex items-center gap-1.5">
-              <MapPin className="size-4 text-saffron" aria-hidden /> Data hosted in India
-            </li>
-          </ul>
-        </div>
-        <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
-          <Link
-            href="/signup"
-            className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-white px-6 text-base font-semibold text-brand transition-colors hover:bg-white/90 focus-visible:ring-3 focus-visible:ring-white/60 focus-visible:outline-none"
-          >
-            Start free <ArrowRight className="size-4" aria-hidden />
-          </Link>
-          <Link
-            href="/login"
-            className="inline-flex h-12 items-center justify-center rounded-xl border border-white/40 px-6 text-base font-semibold transition-colors hover:bg-white/10 focus-visible:ring-3 focus-visible:ring-white/60 focus-visible:outline-none"
-          >
-            Sign in
-          </Link>
+          <div className="relative mt-8 flex flex-col justify-center gap-3 sm:flex-row">
+            <Link href="/signup" className={CTA_PRIMARY}>
+              Start free <ArrowRight className="size-5" aria-hidden />
+            </Link>
+            <Link
+              href="/login"
+              className={cn(
+                "inline-flex h-13 items-center justify-center rounded-2xl border-2 border-white/25 px-7 text-base font-bold transition-colors hover:bg-white/10",
+                FOCUS,
+              )}
+            >
+              Sign in
+            </Link>
+          </div>
+          <p className="relative mt-6 flex items-center justify-center gap-1.5 text-sm text-white/60">
+            <ShieldCheck className="size-4" aria-hidden /> Data stored in India
+          </p>
         </div>
       </div>
     </section>
@@ -683,7 +584,7 @@ const softwareLd = {
     "@type": "Offer",
     price: "0",
     priceCurrency: "INR",
-    description: "Free early access while EkDum is in beta. Paid plans have not been announced.",
+    description: "Free early access while Sethly is in beta. Paid plans have not been announced.",
   },
   featureList: [
     "GST billing and POS",
@@ -702,9 +603,11 @@ export default function HomePage() {
       <JsonLd data={organizationLd} />
       <JsonLd data={softwareLd} />
       <Hero />
-      <ProblemSolution />
+      <TrustStrip />
       <Features />
-      <ComingSoon />
+      <BillSteps />
+      <Devices />
+      <KnowYourShop />
       <HowItWorks />
       <Pricing />
       <Faq />

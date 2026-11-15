@@ -41,7 +41,7 @@ export function ProductsStep({ data }: { data: WizardData }) {
   function done(to: string) {
     setDestination(to);
     finish.run(() => finishOnboardingAction(), {
-      success: "Your shop is ready. Ekdum sorted!",
+      success: "Your shop is ready. Let's make your first bill!",
       onSuccess: () => {
         router.replace(to);
         router.refresh();

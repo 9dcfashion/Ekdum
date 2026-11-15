@@ -125,7 +125,7 @@ export async function AuditLog({ ctx, sp, scope, basePath }: { ctx: AppContext; 
           }
         />
       ) : (
-        <div className="overflow-x-auto rounded-xl border">
+        <div className="overflow-x-auto rounded-xl border bg-card">
           <table className="w-full min-w-[46rem] text-sm">
             <thead className="border-b bg-muted/40 text-left text-xs text-muted-foreground">
               <tr>

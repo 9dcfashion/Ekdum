@@ -7,6 +7,15 @@ import { cn } from "@/lib/utils";
 
 const PAGE_SIZE = 50;
 
+/*
+ * The first column (usually the date or name) stays put while the rest scroll
+ * sideways, so a wide report still reads on a phone. Sticky cells need a solid
+ * background: these mixes match the translucent row tints on the card.
+ */
+const STICKY = "sticky left-0 z-10 shadow-[inset_-1px_0_0_var(--color-border)]";
+const HEAD_BG = "bg-[color-mix(in_oklab,var(--color-muted)_50%,var(--color-card))]";
+const ROW_BG = "bg-card group-hover/row:bg-[color-mix(in_oklab,var(--color-muted)_40%,var(--color-card))]";
+
 /**
  * Table for a report. Cells arrive already formatted on the server from the
  * report definition (the same one the CSV uses). Pages are flipped in the browser.
@@ -31,13 +40,17 @@ export function ReportTable({
 
   return (
     <div>
-      <div className="overflow-x-auto rounded-xl border">
+      <div className="overflow-x-auto overscroll-x-contain rounded-xl border bg-card">
         <table className="w-full text-sm">
           <caption className="sr-only">{title}</caption>
           <thead className="bg-muted/50">
             <tr className="border-b">
               {columns.map((c, i) => (
-                <th key={i} scope="col" className={cn("h-9 px-2.5 font-medium whitespace-nowrap", c.numeric ? "text-right" : "text-left")}>
+                <th
+                  key={i}
+                  scope="col"
+                  className={cn("h-9 px-2.5 font-medium whitespace-nowrap", c.numeric ? "text-right" : "text-left", i === 0 && [STICKY, HEAD_BG])}
+                >
                   {c.header}
                 </th>
               ))}
@@ -45,11 +58,15 @@ export function ReportTable({
           </thead>
           <tbody>
             {visible.map((row, r) => (
-              <tr key={start + r} className="border-b last:border-0 hover:bg-muted/40">
+              <tr key={start + r} className="group/row border-b last:border-0 hover:bg-muted/40">
                 {row.map((cell, i) => (
                   <td
                     key={i}
-                    className={cn("max-w-64 truncate px-2.5 py-1.5 whitespace-nowrap", columns[i]?.numeric && "tabular text-right")}
+                    className={cn(
+                      "max-w-64 truncate px-2.5 py-1.5 whitespace-nowrap",
+                      columns[i]?.numeric && "tabular text-right",
+                      i === 0 && [STICKY, ROW_BG, "max-w-40 sm:max-w-64"],
+                    )}
                     title={cell.length > 30 ? cell : undefined}
                   >
                     {cell}
@@ -62,7 +79,7 @@ export function ReportTable({
             <tfoot>
               <tr className="border-t bg-muted/50 font-medium">
                 {totals.map((cell, i) => (
-                  <td key={i} className={cn("px-2.5 py-2 whitespace-nowrap", columns[i]?.numeric && "tabular text-right")}>
+                  <td key={i} className={cn("px-2.5 py-2 whitespace-nowrap", columns[i]?.numeric && "tabular text-right", i === 0 && [STICKY, HEAD_BG])}>
                     {cell}
                   </td>
                 ))}
@@ -78,13 +95,13 @@ export function ReportTable({
             {start + 1} to {Math.min(start + PAGE_SIZE, rows.length)} of {rows.length}
           </p>
           <div className="flex items-center gap-1.5">
-            <Button variant="outline" size="sm" disabled={current <= 1} onClick={() => setPage(current - 1)}>
+            <Button variant="outline" size="sm" className="h-10 sm:h-9" disabled={current <= 1} onClick={() => setPage(current - 1)}>
               <ChevronLeft /> Prev
             </Button>
             <span className="px-1 text-xs text-muted-foreground">
               Page {current} of {pages}
             </span>
-            <Button variant="outline" size="sm" disabled={current >= pages} onClick={() => setPage(current + 1)}>
+            <Button variant="outline" size="sm" className="h-10 sm:h-9" disabled={current >= pages} onClick={() => setPage(current + 1)}>
               Next <ChevronRight />
             </Button>
           </div>

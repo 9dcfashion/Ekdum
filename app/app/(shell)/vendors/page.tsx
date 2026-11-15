@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Plus, Truck } from "lucide-react";
 import { EmptyState } from "@/components/shared/empty-state";
 import { FilterSelect, Pagination, SearchInput } from "@/components/shared/list-controls";
+import { MobileList, MobileListItem } from "@/components/shared/mobile-list";
 import { PageHeader } from "@/components/shared/page-header";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
@@ -96,7 +97,29 @@ export default async function VendorsPage({ searchParams }: { searchParams: Prom
         )
       ) : (
         <>
-          <div className="rounded-xl border">
+          <MobileList label="Vendors">
+            {vendors.map((v) => {
+              const payable = payables.get(v.id) ?? 0;
+              const state = stateName(v.state_code);
+              const details = [
+                ...(v.gstin ? [{ label: "GSTIN", value: v.gstin }] : []),
+                ...(state ? [{ label: "State", value: state }] : []),
+              ];
+              return (
+                <MobileListItem
+                  key={v.id}
+                  href={`/app/vendors/${v.id}`}
+                  title={v.name}
+                  subtitle={v.phone ? <span className="tabular">{v.phone}</span> : undefined}
+                  value={showPayables && payable > 0 ? <span className="text-amber-700">{formatINR(payable)}</span> : undefined}
+                  valueHint={showPayables && payable > 0 ? "To pay" : undefined}
+                  badges={v.is_active ? undefined : <StatusBadge status="inactive" />}
+                  details={details}
+                />
+              );
+            })}
+          </MobileList>
+          <div className="hidden overflow-x-auto rounded-xl border bg-card md:block">
             <Table>
               <TableHeader>
                 <TableRow>

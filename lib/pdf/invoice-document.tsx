@@ -334,8 +334,8 @@ export function InvoiceDocument({ view, logo, upiQr }: InvoiceDocumentProps) {
       title={`${view.title} ${view.number}`}
       author={view.seller.name}
       subject={`${view.title} ${view.number} dated ${view.date}`}
-      creator="EkDum"
-      producer="EkDum"
+      creator="Sethly"
+      producer="Sethly"
     >
       <Page size="A4" style={s.page}>
         {view.cancelled ? (

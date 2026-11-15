@@ -78,7 +78,7 @@ export function InviteStep({ data }: { data: WizardData }) {
           {pendingEmails.map((email) => {
             const fresh = sent.find((s) => s.email === email);
             return (
-              <li key={email} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm">
+              <li key={email} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-card px-3 py-2 text-sm">
                 <span className="inline-flex items-center gap-2">
                   <MailCheck className="size-4 text-emerald-600" aria-hidden /> {email}
                   <span className="text-xs text-muted-foreground">Invite pending</span>

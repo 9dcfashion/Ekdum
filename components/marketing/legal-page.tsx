@@ -36,7 +36,7 @@ export function LegalPage({
 }) {
   return (
     <article className="mx-auto w-full max-w-3xl px-4 py-12 sm:px-6 lg:py-16">
-      <p className="font-mono text-xs font-semibold tracking-[0.18em] text-brand uppercase">EkDum</p>
+      <p className="font-mono text-xs font-semibold tracking-[0.18em] text-brand uppercase">Sethly</p>
       <h1 className="mt-3 text-4xl leading-tight font-black tracking-tight sm:text-5xl">{title}</h1>
 
       {draft ? (

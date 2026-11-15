@@ -1,6 +1,6 @@
 /// <reference lib="webworker" />
 /**
- * EkDum service worker (Serwist). Its only job is to let the POS start and keep
+ * Sethly service worker (Serwist). Its only job is to let the POS start and keep
  * billing with no network. What it does per kind of request:
  *
  *  /_next/static/**, fonts, icons   precached at install (cache-first; names are content hashes)

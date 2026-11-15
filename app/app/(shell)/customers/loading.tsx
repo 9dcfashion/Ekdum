@@ -1,3 +1,4 @@
+import { FiltersSkeleton, TableSkeleton } from "@/components/shared/skeletons";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export default function Loading() {
@@ -10,15 +11,8 @@ export default function Loading() {
         </div>
         <Skeleton className="h-8 w-32" />
       </div>
-      <div className="mb-4 flex gap-2">
-        <Skeleton className="h-8 w-full sm:max-w-xs" />
-        <Skeleton className="h-8 w-32" />
-      </div>
-      <div className="grid gap-2">
-        {Array.from({ length: 8 }, (_, i) => (
-          <Skeleton key={i} className="h-10 w-full" />
-        ))}
-      </div>
+      <FiltersSkeleton count={1} />
+      <TableSkeleton rows={8} columns={6} />
     </div>
   );
 }
