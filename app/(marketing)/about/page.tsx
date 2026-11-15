@@ -6,7 +6,7 @@ import { PLACEHOLDER } from "@/components/marketing/legal-page";
 
 export const metadata: Metadata = {
   title: "About",
-  description: "Sethly is a shop OS for Indian retailers, powered by NineAgents. What we are building, and what is in the product today.",
+  description: "Sethly is a shop OS for Indian retailers, made by Nine Agents. What we are building, and what is in the product today.",
   alternates: { canonical: "/about" },
 };
 
@@ -46,13 +46,14 @@ export default function AboutPage() {
 
       <h2 className="mt-12 text-2xl font-bold tracking-tight">What comes next</h2>
       <p className="mt-4 leading-relaxed text-foreground/80">
-        Google Business Profile (reviews and posts), Shopify sync and AI scanning of purchase bills are planned. They are
-        not available yet, and we would rather say that plainly than put them on a feature list.
+        Shopify listings and orders, orders from your own website, Google reviews, courier pickup booking and reading
+        supplier bills from a photo are planned. They are not available yet, and we would rather say that plainly than
+        put them on a feature list.
       </p>
 
       <h2 className="mt-12 text-2xl font-bold tracking-tight">Who is behind it</h2>
       <p className="mt-4 leading-relaxed text-foreground/80">
-        Sethly is powered by NineAgents. Sethly is in beta, and early access is free while it is.
+        Sethly is made by Nine Agents, an applied AI studio from India. It is our own product. Sethly is in beta, and early access is free while it is.
       </p>
       <dl className="mt-4 grid gap-3 rounded-2xl border bg-muted/40 p-5 text-sm sm:grid-cols-[10rem_minmax(0,1fr)]">
         <dt className="font-semibold">Company</dt>

@@ -1,12 +1,13 @@
 /** Shared copy and link lists for the public marketing pages. */
 export const SITE_NAME = "Sethly";
-export const SITE_TITLE = "Sethly: simple GST billing, stock and sales for Indian shops";
+export const SITE_TITLE = "Sethly: run your whole shop from one panel";
 export const SITE_DESCRIPTION =
-  "Sethly is the simple way to run your shop: GST bills in seconds, stock that updates itself, purchase bills, staff logins and today's sales, on your phone, tablet or computer. Powered by NineAgents.";
+  "Sethly puts your whole shop on one simple panel: GST billing, stock, purchases, staff, courier parcels and today's sales, on your phone, tablet or computer. Shopify, website orders and Google reviews are coming next. Made by Nine Agents.";
 
 export const NAV_LINKS = [
-  { href: "/#features", label: "Features" },
-  { href: "/#how-it-works", label: "How it works" },
+  { href: "/#story", label: "How it works" },
+  { href: "/#panel", label: "Features" },
+  { href: "/#next", label: "Coming soon" },
   { href: "/#pricing", label: "Pricing" },
   { href: "/#faq", label: "FAQ" },
 ] as const;

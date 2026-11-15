@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { Logo, PoweredBy, TAGLINE } from "@/components/brand";
+import { Logo, TAGLINE } from "@/components/brand";
+import { NineAgentsCredit } from "@/components/nine-agents";
 import { LEGAL_LINKS, NAV_LINKS } from "./site";
 
 export function SiteFooter() {
@@ -10,7 +11,7 @@ export function SiteFooter() {
           <Logo className="h-8" />
           <p className="mt-4 text-xl font-bold tracking-tight">{TAGLINE}</p>
           <p className="mt-2 max-w-sm text-sm text-muted-foreground">
-            GST billing, stock, purchases, staff and daily sales for Indian shops, on any phone, tablet or computer.
+            Billing, stock, purchases, staff, couriers and daily sales for Indian shops, on one simple panel.
           </p>
         </div>
         <nav aria-label="Product">
@@ -50,7 +51,7 @@ export function SiteFooter() {
       </div>
       <div className="border-t">
         <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-5 sm:px-6">
-          <PoweredBy />
+          <NineAgentsCredit prefix="Sethly is a" className="text-sm text-muted-foreground" />
           <p className="text-xs text-muted-foreground">Made in India for Indian businesses.</p>
         </div>
       </div>

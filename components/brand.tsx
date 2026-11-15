@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { GAP, MARK, RADIUS, TILE, TILES, WORDMARK, WORD_H, WORD_W, BRAND_COLORS, tileColour } from "./brand-paths";
+import { NineAgentsCredit } from "@/components/nine-agents";
 
 export { BRAND_COLORS };
 
@@ -68,7 +69,11 @@ export function Logo({
 }
 
 export function PoweredBy({ className }: { className?: string }) {
-  return <p className={cn("text-xs text-muted-foreground", className)}>Powered by NineAgents</p>;
+  return (
+    <p className={cn("text-xs text-muted-foreground", className)}>
+      <NineAgentsCredit prefix="Made by" suffix="" />
+    </p>
+  );
 }
 
 export const TAGLINE = "Business, made simple.";

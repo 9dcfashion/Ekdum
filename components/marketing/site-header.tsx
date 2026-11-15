@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Logo } from "@/components/brand";
+import { NineAgentsCredit } from "@/components/nine-agents";
 import { MobileMenu } from "./mobile-menu";
 import { NAV_LINKS } from "./site";
 
@@ -7,8 +8,12 @@ export function SiteHeader() {
   return (
     <header className="sticky top-0 z-40 border-b border-border/60 bg-white/85 backdrop-blur-md supports-[backdrop-filter]:bg-white/70">
       <div className="relative mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-3 px-4 sm:h-[72px] sm:px-6">
-        <Logo className="h-6 sm:h-8" />
-        <nav aria-label="Main" className="hidden md:block">
+        <div className="flex min-w-0 items-center gap-3">
+          <Logo className="h-6 sm:h-8" />
+          <span aria-hidden className="hidden h-6 w-px bg-border sm:block lg:hidden xl:block" />
+          <NineAgentsCredit prefix="by" suffix="" className="hidden text-[13px] text-navy/60 sm:inline-flex lg:hidden xl:inline-flex" />
+        </div>
+        <nav aria-label="Main" className="hidden lg:block">
           <ul className="flex items-center gap-1">
             {NAV_LINKS.map((link) => (
               <li key={link.href}>

@@ -11,7 +11,7 @@ const SECTIONS: LegalSection[] = [
   {
     heading: "Who we are",
     paragraphs: [
-      `Sethly is operated by ${PLACEHOLDER.company}, ${PLACEHOLDER.address}, and is powered by NineAgents. In this draft, "we" means that company and "you" means the shop owner or staff member using Sethly.`,
+      `Sethly is operated by ${PLACEHOLDER.company}, ${PLACEHOLDER.address}, and is built by Nine Agents. In this draft, "we" means that company and "you" means the shop owner or staff member using Sethly.`,
       "Your shop's own customers and vendors also appear in Sethly because you enter them. For that information you decide what is collected and why, and we handle it on your behalf.",
     ],
   },

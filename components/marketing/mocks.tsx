@@ -2,6 +2,7 @@ import {
   AlertTriangle,
   Camera,
   Check,
+  FileSpreadsheet,
   FileText,
   Mail,
   MessageCircle,
@@ -281,7 +282,9 @@ export function ShipmentMock({ className }: { className?: string }) {
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="truncate font-semibold">Order for Anita Verma, Udaipur</p>
-          <p className="truncate font-mono text-[11px] text-muted-foreground">AWB 7741 2290 18</p>
+          <p className="truncate text-[11px] text-muted-foreground">
+            Delhivery · <span className="font-mono">AWB 7741 2290 18</span>
+          </p>
         </div>
         <Chip className="shrink-0 bg-brand/10 text-brand">
           <Truck className="size-3" aria-hidden /> In transit
@@ -323,26 +326,34 @@ const WEEK = [
 ];
 
 /** Drawn on the dark dashboard panel, so it carries its own light-on-dark colours. */
-export function DashboardMock({ className }: { className?: string }) {
+const DASHBOARD_STATS = [
+  { label: "Today's sales", value: "₹48,250" },
+  { label: "Bills", value: "63" },
+  { label: "Tax collected", value: "₹4,310" },
+];
+
+export function DashboardMock({
+  className,
+  stats = DASHBOARD_STATS,
+  label = "Illustration of the owner dashboard with sample data: today's sales, number of bills, tax collected, a seven day sales bar chart and the cash, UPI and card split.",
+}: {
+  className?: string;
+  stats?: Array<{ label: string; value: string }>;
+  label?: string;
+}) {
   return (
     <div
       role="img"
-      aria-label="Illustration of the owner dashboard with sample data: today's sales, number of bills, tax collected, a seven day sales bar chart and the cash, UPI and card split."
+      aria-label={label}
       className={cn("rounded-2xl bg-white/5 p-4 text-white ring-1 ring-white/10 select-none sm:p-6", className)}
     >
       <div className="grid grid-cols-3 gap-3">
-        <div>
-          <p className="text-[11px] text-white/60">Today&apos;s sales</p>
-          <p className="tabular mt-1 text-lg font-bold sm:text-2xl">₹48,250</p>
-        </div>
-        <div>
-          <p className="text-[11px] text-white/60">Bills</p>
-          <p className="tabular mt-1 text-lg font-bold sm:text-2xl">63</p>
-        </div>
-        <div>
-          <p className="text-[11px] text-white/60">Tax collected</p>
-          <p className="tabular mt-1 text-lg font-bold sm:text-2xl">₹4,310</p>
-        </div>
+        {stats.map((stat) => (
+          <div key={stat.label} className="min-w-0">
+            <p className="truncate text-[11px] text-white/60">{stat.label}</p>
+            <p className="tabular mt-1 text-lg font-bold sm:text-2xl">{stat.value}</p>
+          </div>
+        ))}
       </div>
 
       <div className="mt-6 flex h-28 items-end gap-2 sm:h-36 sm:gap-3">
@@ -377,5 +388,62 @@ export function DashboardMock({ className }: { className?: string }) {
       </div>
       <p className="mt-4 text-[10px] text-white/40">Sample data</p>
     </div>
+  );
+}
+
+const TILL = [
+  { label: "Cash", value: "₹12,400" },
+  { label: "UPI", value: "₹28,950" },
+  { label: "Card", value: "₹5,900" },
+];
+const BY_STAFF = [
+  { name: "Priya", bills: 52, pct: 100 },
+  { name: "Aman", bills: 31, pct: 60 },
+  { name: "Ramesh", bills: 13, pct: 25 },
+];
+
+export function ClosingMock({ className }: { className?: string }) {
+  return (
+    <Mock
+      className={className}
+      label="Illustration of the end-of-day summary with sample data: 47,250 rupees from 96 bills, split into cash, UPI and card, bills per staff member, and a file ready to download for the accountant."
+    >
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-xs text-muted-foreground">Today · 96 bills</p>
+          <p className="tabular text-2xl font-bold">₹47,250</p>
+        </div>
+        <Chip className="shrink-0 bg-success/15 text-success">
+          <Check className="size-3" strokeWidth={3} aria-hidden /> Day closed
+        </Chip>
+      </div>
+      <div className="mt-4 grid grid-cols-3 gap-2">
+        {TILL.map((t) => (
+          <div key={t.label} className="rounded-lg bg-muted px-2.5 py-2">
+            <p className="text-[11px] text-muted-foreground">{t.label}</p>
+            <p className="tabular text-sm font-semibold">{t.value}</p>
+          </div>
+        ))}
+      </div>
+      <p className="mt-4 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">Bills by staff</p>
+      <div className="mt-2 space-y-2">
+        {BY_STAFF.map((p) => (
+          <div key={p.name} className="grid grid-cols-[4rem_minmax(0,1fr)_2rem] items-center gap-2 text-xs">
+            <span className="font-medium">{p.name}</span>
+            <span className="h-2 overflow-hidden rounded-full bg-muted">
+              <span className="block h-full rounded-full bg-navy" style={{ width: `${p.pct}%` }} />
+            </span>
+            <span className="tabular text-right text-muted-foreground">{p.bills}</span>
+          </div>
+        ))}
+      </div>
+      <div className="mt-4 flex items-center justify-between gap-2 rounded-xl border border-dashed px-3 py-2.5 text-xs">
+        <span className="flex min-w-0 items-center gap-2">
+          <FileSpreadsheet className="size-4 shrink-0 text-success" aria-hidden />
+          <span className="truncate font-mono">sales-15-nov.csv</span>
+        </span>
+        <span className="shrink-0 font-semibold">For the CA</span>
+      </div>
+    </Mock>
   );
 }

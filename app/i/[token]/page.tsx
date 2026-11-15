@@ -20,7 +20,7 @@ export const metadata: Metadata = {
   referrer: "no-referrer",
 };
 
-const POWERED_BY = "Powered by Sethly · NineAgents";
+const POWERED_BY = "Sethly · made by Nine Agents";
 
 function TooManyRequests() {
   return (

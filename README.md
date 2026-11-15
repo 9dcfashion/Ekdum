@@ -1,6 +1,6 @@
 # Sethly
 
-**Business, made simple.** Simple GST billing, stock and daily sales for Indian shops, on any phone, tablet or computer. Powered by NineAgents.
+**Business, made simple.** Simple GST billing, stock and daily sales for Indian shops, on any phone, tablet or computer. Made by Nine Agents.
 
 Phase 1: GST billing and POS, purchases, inventory, staff roles, digital receipts,
 a courier dispatch log and an owner dashboard. Next.js 16 + Supabase.

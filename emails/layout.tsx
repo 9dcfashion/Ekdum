@@ -27,7 +27,7 @@ export function EmailLayout({
           <Hr style={{ borderColor: "#e4e4e7", margin: "8px 28px" }} />
           <Section style={{ padding: "4px 28px 20px" }}>
             <Text style={{ color: "#71717a", fontSize: 12, lineHeight: "18px", margin: 0 }}>
-              {footer ?? "Sent with Sethly · Powered by NineAgents"}
+              {footer ?? "Sent with Sethly · made by Nine Agents"}
             </Text>
           </Section>
         </Container>

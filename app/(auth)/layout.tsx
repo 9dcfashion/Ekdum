@@ -29,7 +29,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
             ))}
           </ul>
         </div>
-        <p className="relative text-xs text-white/60">Powered by NineAgents</p>
+        <p className="relative text-xs text-white/60">A Nine Agents product</p>
       </aside>
       <main className="flex flex-col items-center bg-canvas px-4 py-8 sm:justify-center sm:py-12 lg:bg-white">
         <div className="w-full max-w-md">
