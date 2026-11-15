@@ -1,0 +1,19 @@
+.git
+.github
+node_modules
+.next
+out
+coverage
+playwright-report
+test-results
+*.tsbuildinfo
+.DS_Store
+*.pem
+
+# Secrets reach the build only as a mounted secret, never through the context.
+.env*
+!.env.example
+
+deploy
+Dockerfile
+.dockerignore

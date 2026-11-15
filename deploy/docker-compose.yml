@@ -1,0 +1,42 @@
+# Sethly — https://sethly.in
+#
+# Lives at /opt/tanishq/sethly on the Lightsail server (a clone of this repo).
+# Deploy or update with:  bash /opt/tanishq/sethly/deploy/deploy.sh
+#
+# Public traffic arrives through the shared nginx container (kind-donation
+# stack, ports 80/443), which reaches sethly-web over the "tanishq-proxy"
+# network. Sethly keeps no data on the server: everything is in Supabase.
+
+name: sethly
+
+services:
+  sethly-web:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+      secrets:
+        - sethly_env
+    image: sethly-web:latest
+    restart: unless-stopped
+    env_file: ../.env.production
+    ports:
+      - "127.0.0.1:3100:3000" # host-only, for checks over SSH
+    networks:
+      - default
+      - tanishq-proxy
+    mem_limit: 1g
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/robots.txt').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
+
+secrets:
+  sethly_env:
+    file: ../.env.production
+
+networks:
+  # Created by the kind-donation stack (see its docker-compose.override.yml).
+  tanishq-proxy:
+    external: true
