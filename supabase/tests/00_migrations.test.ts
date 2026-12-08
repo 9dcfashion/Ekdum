@@ -57,7 +57,10 @@ describe("migrations", () => {
        where n.nspname = 'public' and has_function_privilege('authenticated', p.oid, 'execute')
          and p.proname in ('post_sales_invoice', 'save_purchase_bill', 'accept_invitation', 'claim_notification_jobs',
                            'complete_notification_job', 'check_rate_limit', 'write_audit', 'seed_system_roles',
-                           'queue_invoice_notification', 'has_perm_for', 'is_member_for', 'lock_series')`,
+                           'queue_invoice_notification', 'has_perm_for', 'is_member_for', 'lock_series',
+                           'next_restaurant_number', 'lock_restaurant_order', 'lock_restaurant_item',
+                           'refresh_restaurant_order_ready', 'assert_restaurant_order_editable', 'restaurant_reason',
+                           'restaurant_bill_paid', 'queue_message')`,
     );
     expect(r.rows.map((x) => x.proname)).toEqual([]);
   });
@@ -88,7 +91,7 @@ describe("migrations", () => {
     const units = await db.query<{ n: number }>(`select count(*)::int as n from public.units`);
     expect(units.rows[0].n).toBeGreaterThan(30);
     const perms = await db.query<{ n: number }>(`select count(*)::int as n from public.permissions`);
-    expect(perms.rows[0].n).toBe(26);
+    expect(perms.rows[0].n).toBe(35);
   });
 
   it("compute IST dates and financial years in SQL like the app does", async () => {

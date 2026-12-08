@@ -18,6 +18,7 @@ export default async function NewProductPage() {
       <PageHeader title="New product" backHref="/app/products" />
       <ProductForm
         productId={null}
+        businessId={ctx.business.id}
         defaults={{
           name: "",
           sku: "",
@@ -35,6 +36,7 @@ export default async function NewProductPage() {
           track_inventory: true,
           low_stock_threshold: "",
           is_active: true,
+          image_path: "",
           opening_stock: ctx.outlets.map((o) => ({ outlet_id: o.id, quantity: "" })),
         }}
         categories={categoryOptions(categories)}

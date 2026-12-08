@@ -52,7 +52,16 @@ function useStored(key: string): string | null {
   );
 }
 
-export function GettingStarted({ businessId, items }: { businessId: string; items: ChecklistItem[] }) {
+export function GettingStarted({
+  businessId,
+  items,
+  title = "Set up your shop",
+}: {
+  businessId: string;
+  items: ChecklistItem[];
+  /** Card heading, e.g. "Set up your café" on a restaurant outlet. */
+  title?: string;
+}) {
   const dismissKey = `ekdum:getting-started:dismissed:${businessId}`;
   const tickKey = `ekdum:getting-started:ticked:${businessId}`;
   const dismissed = useStored(dismissKey);
@@ -77,7 +86,7 @@ export function GettingStarted({ businessId, items }: { businessId: string; item
       <div className="mb-3 flex items-start justify-between gap-3">
         <div>
           <h2 id="getting-started-title" className="font-semibold">
-            Set up your shop
+            {title}
           </h2>
           <p className="text-sm text-muted-foreground">
             {doneCount} of {resolved.length} done

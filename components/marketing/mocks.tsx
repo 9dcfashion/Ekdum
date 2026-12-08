@@ -18,9 +18,10 @@ import { cn } from "@/lib/utils";
 /**
  * Small, hand-built UI fragments used as illustrations on the landing page.
  * Each one is exposed to assistive tech as a single labelled image; all the
- * names and numbers in them are sample data.
+ * names and numbers in them are sample data. `Mock` and `Chip` are shared with
+ * the café illustrations (cafe-mocks.tsx).
  */
-function Mock({ label, className, children }: { label: string; className?: string; children: React.ReactNode }) {
+export function Mock({ label, className, children }: { label: string; className?: string; children: React.ReactNode }) {
   return (
     <div
       role="img"
@@ -32,7 +33,7 @@ function Mock({ label, className, children }: { label: string; className?: strin
   );
 }
 
-function Chip({ className, children }: { className?: string; children: React.ReactNode }) {
+export function Chip({ className, children }: { className?: string; children: React.ReactNode }) {
   return (
     <span className={cn("inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium", className)}>
       {children}

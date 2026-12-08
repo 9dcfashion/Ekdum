@@ -1,10 +1,15 @@
 /** Sample invoices for unit tests (view model, PDF, notifications). Not used at runtime. */
 import type { DocumentType } from "@/lib/gst/config";
 import { amountInWords } from "@/lib/gst/words";
+import { computeOrderBill, type BillItem } from "@/lib/restaurant/bill";
+import type { OrderDiscount } from "@/lib/restaurant/types";
 import type { SalesInvoice } from "@/lib/types/db";
 import type { InvoiceBundle, InvoiceBusiness, InvoiceItemRow, InvoiceOutlet, InvoicePaymentRow } from "./types";
 
 export const FIXTURE_TOKEN = "a".repeat(64);
+/** FSSAI licence numbers (14 digits) for the café fixtures. */
+export const FIXTURE_BUSINESS_FSSAI = "11521998000123";
+export const FIXTURE_OUTLET_FSSAI = "21524005000456";
 
 export function fixtureBusiness(overrides: Partial<InvoiceBusiness> = {}): InvoiceBusiness {
   return {
@@ -32,6 +37,7 @@ export function fixtureBusiness(overrides: Partial<InvoiceBusiness> = {}): Invoi
     default_print_format: "thermal_80",
     notify_email_enabled: true,
     notify_whatsapp_enabled: true,
+    fssai_number: null,
     ...overrides,
   };
 }
@@ -46,6 +52,8 @@ export function fixtureOutlet(overrides: Partial<InvoiceOutlet> = {}): InvoiceOu
     pincode: "411001",
     state_code: "27",
     phone: null,
+    kind: "shop",
+    fssai_number: null,
     ...overrides,
   };
 }
@@ -247,6 +255,133 @@ export function referenceBundle(options: FixtureOptions = {}): InvoiceBundle {
         "Only Mumbai Courts will have Jurisdiction",
       invoice_footer: null,
       ...options.business,
+    },
+  });
+}
+
+// ── A café bill (restaurant outlet), built by the real order → invoice code ──────────────────
+
+const CAFE_SAC = "996331";
+
+function cafeItem(n: number, overrides: Partial<BillItem>): BillItem {
+  const id = String(n).padStart(12, "0");
+  return {
+    id: `cccccccc-cccc-4ccc-8ccc-${id}`,
+    product_id: `dddddddd-dddd-4ddd-8ddd-${id}`,
+    name: "Dish",
+    variant_label: null,
+    unit_price_paise: 10000,
+    price_includes_tax: true,
+    gst_rate: 5,
+    cess_rate: 0,
+    hsn_code: CAFE_SAC,
+    unit_code: "PCS",
+    quantity: 1,
+    modifiers: [],
+    status: "served",
+    bill_no: 1,
+    is_comp: false,
+    ...overrides,
+  };
+}
+
+/** Two large cappuccinos with an extra shot each, a free masala dosa and a veg sandwich (5% GST, SAC 996331). */
+export const CAFE_ORDER_ITEMS: readonly BillItem[] = [
+  cafeItem(1, {
+    name: "Cappuccino",
+    variant_label: "Large",
+    unit_price_paise: 18000,
+    quantity: 2,
+    modifiers: [
+      {
+        modifier_id: "ffffffff-ffff-4fff-8fff-000000000001",
+        group_id: "ffffffff-ffff-4fff-8fff-000000000100",
+        name: "Extra shot",
+        price_paise: 3000,
+      },
+    ],
+  }),
+  cafeItem(2, { name: "Masala Dosa", unit_price_paise: 12000, is_comp: true }),
+  cafeItem(3, { name: "Veg Sandwich", unit_price_paise: 15000 }),
+];
+
+export interface CafeFixtureOptions extends Omit<FixtureOptions, "items" | "lineCount" | "interState"> {
+  /** Default 10 (a dine-in table). 0 for a counter or takeaway bill. */
+  serviceChargePercent?: number;
+  discount?: OrderDiscount | null;
+}
+
+/**
+ * The bill of a café order, posted the way the settle screen posts it: the lines come from
+ * `computeOrderBill` (dish, "+ Extra shot", "Masala Dosa (complimentary)" at ₹0 and
+ * "Service charge (10%)"), the note is "Order #41 · Table 7", the outlet is a restaurant and the
+ * business has an FSSAI licence. A tax invoice charges 5% GST; any other document type charges none.
+ */
+export function restaurantBundle(options: CafeFixtureOptions = {}): InvoiceBundle {
+  const documentType = options.documentType ?? "tax_invoice";
+  const bill = computeOrderBill(CAFE_ORDER_ITEMS, {
+    chargeTax: documentType === "tax_invoice",
+    roundOff: true,
+    isInterState: false,
+    discount: options.discount ?? null,
+    serviceChargePercent: options.serviceChargePercent ?? 10,
+  });
+  const items: InvoiceItemRow[] = bill.lines.map((line, i) => {
+    const computed = bill.computed.lines[i];
+    return {
+      id: `eeeeeeee-eeee-4eee-8eee-${String(i + 1).padStart(12, "0")}`,
+      line_no: i + 1,
+      description: line.description,
+      hsn_code: line.hsn_code,
+      quantity: Number(line.quantity),
+      unit_code: line.unit_code,
+      unit_price_paise: line.unit_price_paise,
+      price_includes_tax: line.price_includes_tax,
+      discount_paise: computed.discountPaise,
+      taxable_paise: computed.taxablePaise,
+      gst_rate: line.gst_rate,
+      cess_rate: line.cess_rate,
+      cgst_paise: computed.cgstPaise,
+      sgst_paise: computed.sgstPaise,
+      igst_paise: computed.igstPaise,
+      cess_paise: computed.cessPaise,
+      total_paise: computed.totalPaise,
+    };
+  });
+  const totals = bill.totals;
+
+  return fixtureBundle({
+    documentType,
+    items,
+    payments: options.payments,
+    outlet: options.outlet === null ? null : { name: "Koregaon Park", kind: "restaurant", ...options.outlet },
+    business: {
+      legal_name: "Brew and Bun Foods LLP",
+      trade_name: "Brew & Bun",
+      bank_name: null,
+      bank_account_name: null,
+      bank_account_number: null,
+      ifsc: null,
+      upi_id: "brewbun@okicici",
+      invoice_terms: null,
+      invoice_footer: "Thank you! Come again.",
+      fssai_number: FIXTURE_BUSINESS_FSSAI,
+      ...options.business,
+    },
+    invoice: {
+      customer_id: null,
+      customer_name: null,
+      customer_phone: null,
+      customer_email: null,
+      customer_address: null,
+      customer_pincode: null,
+      customer_state_code: null,
+      subtotal_paise: totals.subtotalPaise,
+      discount_paise: totals.discountPaise,
+      round_off_paise: totals.roundOffPaise,
+      total_paise: totals.totalPaise,
+      notes: "Order #41 · Table 7",
+      ...options.invoice,
     },
   });
 }

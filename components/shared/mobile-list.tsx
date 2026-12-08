@@ -22,6 +22,7 @@ export function MobileList({ children, className, label }: { children: React.Rea
 
 export function MobileListItem({
   href,
+  media,
   title,
   subtitle,
   value,
@@ -33,6 +34,8 @@ export function MobileListItem({
 }: {
   /** Whole row links here when set. */
   href?: string;
+  /** A small picture before the title (e.g. a product photo). */
+  media?: React.ReactNode;
   title: React.ReactNode;
   /** One short line under the title (number, phone, date…). */
   subtitle?: React.ReactNode;
@@ -50,6 +53,7 @@ export function MobileListItem({
   const body = (
     <>
       <div className="flex items-start gap-3">
+        {media}
         <div className="min-w-0 flex-1">
           <p className="truncate text-[15px] leading-snug font-semibold">{title}</p>
           {subtitle ? <p className="mt-0.5 truncate text-sm text-muted-foreground">{subtitle}</p> : null}

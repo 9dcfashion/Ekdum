@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Pencil, Plus, Store } from "lucide-react";
+import Link from "next/link";
+import { Pencil, Plus, Store, UtensilsCrossed } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { EmptyState } from "@/components/shared/empty-state";
@@ -35,6 +36,8 @@ export interface OutletRow {
   is_active: boolean;
   /** Prefix of the active invoice series for this financial year, when there is one. */
   invoicePrefix: string | null;
+  /** "restaurant" for a restaurant / café outlet (orders, kitchen, tables). Optional: older loaders leave it out. */
+  kind?: string | null;
 }
 
 interface BusinessDefaults {
@@ -281,6 +284,7 @@ export function OutletsManager({
                   <p className="flex flex-wrap items-center gap-2 font-medium">
                     <span className="truncate">{o.name}</span>
                     <StatusBadge status={o.is_active ? "active" : "inactive"} />
+                    {o.kind === "restaurant" ? <StatusBadge tone="indigo" label="Restaurant / café" /> : null}
                   </p>
                   <p className="mt-0.5 text-xs text-muted-foreground">{address || "No address"}</p>
                   <p className="mt-0.5 text-xs text-muted-foreground">
@@ -291,6 +295,14 @@ export function OutletsManager({
                     {o.gstin ? `Own GSTIN ${o.gstin}` : business.registered ? "Uses the business GSTIN" : "No GSTIN"}
                     {o.invoicePrefix ? ` · Bills ${o.invoicePrefix}/${fy}/…` : o.is_active ? " · No active invoice series" : ""}
                   </p>
+                  {o.kind === "restaurant" && o.is_active ? (
+                    <Link
+                      href={`/app/settings/restaurant#outlet-${o.id}`}
+                      className="mt-1 inline-flex min-h-8 items-center text-xs font-medium text-foreground underline underline-offset-2"
+                    >
+                      Restaurant settings
+                    </Link>
+                  ) : null}
                 </div>
                 <Button variant="outline" size="sm" onClick={() => setEditing(o)} aria-label={`Edit ${o.name}`}>
                   <Pencil aria-hidden /> Edit
@@ -300,6 +312,17 @@ export function OutletsManager({
           })}
         </ul>
       )}
+
+      <p className="mt-3 flex items-start gap-2 text-sm text-muted-foreground">
+        <UtensilsCrossed className="mt-0.5 size-4 shrink-0" aria-hidden />
+        <span>
+          Runs a café or restaurant? Make an outlet a restaurant or café in{" "}
+          <Link href="/app/settings/restaurant" className="font-medium text-foreground underline underline-offset-2">
+            Restaurant settings
+          </Link>{" "}
+          to take table and counter orders and send tickets to the kitchen.
+        </span>
+      </p>
 
       {editing !== undefined ? (
         <OutletDialog

@@ -1,0 +1,96 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { RewardsPanel } from "@/components/loyalty/rewards-panel";
+import { SettleScreen } from "@/components/settle/settle-screen";
+import type { PaidInvoiceView, SettleOrder } from "@/components/settle/types";
+import { requirePage } from "@/lib/auth/context";
+import { loadOrder } from "@/lib/restaurant/queries";
+import { loadFoodTypes, loadGuest, loadPaidInvoices } from "@/lib/settle/load";
+import { uuid } from "@/lib/validation/common";
+
+export const metadata: Metadata = {
+  title: "Take payment",
+  robots: { index: false, follow: false },
+};
+
+/** Take payment for an order: bill preview, split, discount, service charge, guest and payment. */
+export default async function SettlePage({ params }: { params: Promise<{ id: string }> }) {
+  const ctx = await requirePage("sales.create");
+  const { id } = await params;
+  if (!uuid.safeParse(id).success) notFound();
+
+  // RLS shows only orders of outlets this user may use.
+  const detail = await loadOrder(ctx, id);
+  if (!detail || detail.order.business_id !== ctx.business.id) notFound();
+  const { order, items, table, bills } = detail;
+  const outlet = ctx.outlets.find((o) => o.id === order.outlet_id) ?? null;
+  if (!outlet) notFound();
+
+  const billable = items.filter((i) => i.status !== "void");
+  const [foodTypes, paidInvoices, guest] = await Promise.all([
+    loadFoodTypes(ctx, billable.map((i) => i.product_id)),
+    loadPaidInvoices(ctx, bills.map((b) => b.invoice_id)),
+    loadGuest(ctx, order.customer_id),
+  ]);
+
+  const settleOrder: SettleOrder = {
+    id: order.id,
+    outlet_id: order.outlet_id,
+    order_no: order.order_no,
+    order_type: order.order_type,
+    channel: order.channel,
+    status: order.status,
+    guests: order.guests,
+    customer_id: order.customer_id,
+    customer_name: order.customer_name,
+    customer_phone: order.customer_phone,
+    discount: order.discount,
+    service_charge_percent: order.service_charge_percent,
+    payment_claimed_at: order.payment_claimed_at,
+    created_at: order.created_at,
+    table_name: table?.name ?? null,
+    area_name: table?.area_name ?? null,
+  };
+
+  const invoices: Record<string, PaidInvoiceView> = {};
+  for (const b of bills) {
+    if (!b.invoice_id) continue;
+    const inv = paidInvoices[b.invoice_id];
+    invoices[b.invoice_id] = { id: b.invoice_id, invoiceNumber: inv?.invoice_number ?? null, totalPaise: inv?.total_paise ?? null };
+  }
+
+  const business = ctx.business;
+  return (
+    <SettleScreen
+      order={settleOrder}
+      items={billable}
+      links={bills.map((b) => ({ bill_no: b.bill_no, invoice_id: b.invoice_id }))}
+      invoices={invoices}
+      foodTypes={foodTypes}
+      guest={guest}
+      settings={{
+        businessName: business.trade_name || business.legal_name,
+        upiId: business.upi_id,
+        defaultPrintFormat: business.default_print_format,
+        gstScheme: business.gst_scheme,
+        roundOff: business.round_off_enabled,
+        whatsappEnabled: business.notify_whatsapp_enabled,
+        emailEnabled: business.notify_email_enabled,
+        outletServiceChargePercent: Number(outlet.service_charge_percent) || 0,
+        kotPrintEnabled: outlet.kot_print_enabled,
+      }}
+      perms={{
+        editOrder: ctx.can("orders.take"),
+        discount: ctx.can("orders.take") && ctx.can("sales.discount"),
+        maxDiscountPercent: ctx.can("sales.discount") ? Number(ctx.role.max_discount_percent) || 0 : 0,
+        manageGuests: ctx.can("customers.manage"),
+      }}
+      // Reward points above the guest and payment section; the panel shows nothing when points are off.
+      rewards={
+        order.status === "open" || order.status === "billed" ? (
+          <RewardsPanel orderId={order.id} customerId={order.customer_id} paidBills={bills.filter((b) => !!b.invoice_id).length} />
+        ) : null
+      }
+    />
+  );
+}

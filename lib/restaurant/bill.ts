@@ -1,0 +1,439 @@
+/**
+ * Order → invoice lines. Pure functions only (no React, no network), shared by
+ * the check print, the settle screen and the settle action, so what the guest
+ * sees on the check is exactly what `postInvoice` recomputes (tolerance 0).
+ *
+ * Rules (docs/RESTAURANTS.md §1, decisions 6–9):
+ *  - A dish is a catalog line: product id, the price/GST snapshotted on the order item.
+ *  - Every add-on with a price is its own manual line "+ Extra shot" with the
+ *    dish's quantity, GST rate, tax-inclusive flag and HSN; cess 0; unit NOS.
+ *  - A free (comped) dish is one manual ₹0 line "Masala Dosa (complimentary)".
+ *  - The order discount is spread over the food lines as line discounts
+ *    (the bill discount stays 0), so it never reaches the service charge.
+ *  - The service charge is a manual line on the discounted taxable food value,
+ *    taxed like the bill's food: the highest GST rate among its dishes (free
+ *    dishes aside), 5% when it has none.
+ *  - Manual lines follow `addManualItem` (lib/pos/cart.ts): a seller that does
+ *    not charge tax uses GST 0 and tax-inclusive prices, and cess is always 0.
+ */
+import {
+  chargesTax,
+  computeInvoice,
+  lineGross,
+  percentOf,
+  type GstScheme,
+  type InvoiceTotals,
+  type TotalsOnly,
+} from "@/lib/gst";
+import { Decimal, allocateProportionally, type Paise } from "@/lib/money";
+import { itemDisplayName } from "./labels";
+import type { ItemModifier, ItemStatus, OrderDiscount, OrderRow } from "./types";
+
+/** SAC for restaurant service (also printed on the service charge line). */
+export const SERVICE_CHARGE_SAC = "996331";
+/** GST on the service charge of a bill with no paid dish (the restaurant service rate). */
+export const DEFAULT_SERVICE_CHARGE_GST_RATE = 5;
+/** Unit of add-on and service charge lines. */
+export const MANUAL_LINE_UNIT = "NOS";
+/** saleLineSchema allows at most 200 characters of description. */
+const DESCRIPTION_MAX = 200;
+const COMP_SUFFIX = " (complimentary)";
+
+/** The order item fields the bill needs (an `OrderItemRow` fits). */
+export interface BillItem {
+  id: string;
+  product_id: string | null;
+  name: string;
+  variant_label?: string | null;
+  unit_price_paise: number;
+  price_includes_tax: boolean;
+  gst_rate: number | string;
+  cess_rate?: number | string | null;
+  hsn_code: string | null;
+  unit_code: string;
+  quantity: number | string;
+  modifiers?: readonly ItemModifier[] | null;
+  status: ItemStatus;
+  bill_no: number;
+  is_comp: boolean;
+}
+
+/** One invoice line, shaped for `saleInputSchema.lines` (a `SaleLineInput`). */
+export interface OrderBillLine {
+  /** Null for add-ons, comps, open items and the service charge. */
+  product_id: string | null;
+  description: string;
+  hsn_code: string | null;
+  /** Plain decimal string, at most 3 decimals ("2", "0.5"). */
+  quantity: string;
+  unit_code: string;
+  unit_price_paise: number;
+  price_includes_tax: boolean;
+  discount_paise: number;
+  gst_rate: number;
+  cess_rate: number;
+}
+
+export type BillLineKind = "dish" | "addon" | "comp" | "service_charge";
+
+/** Where each line came from (same index as `lines`). */
+export interface BillLineSource {
+  kind: BillLineKind;
+  /** The order item, or null for the service charge. */
+  itemId: string | null;
+}
+
+export interface OrderBillOptions {
+  /** Only the items on this split bill. Null or undefined = the whole order. */
+  billNo?: number | null;
+  /** `chargesTax(business.gst_scheme)`: false for composition and unregistered sellers. */
+  chargeTax: boolean;
+  /** `business.round_off_enabled`. */
+  roundOff: boolean;
+  /** IGST instead of CGST + SGST. A walk-in guest is always intra-state. Default false. */
+  isInterState?: boolean;
+  /** `orders.discount`. A fixed amount is shared between split bills in proportion to their food value. */
+  discount?: OrderDiscount | null;
+  /** `orders.service_charge_percent` (0 = none). */
+  serviceChargePercent?: number | string | null;
+  /**
+   * GST rate of the service charge line when tax is charged. Leave it unset:
+   * by default it follows the bill's food (`serviceChargeGstRateFor`).
+   */
+  serviceChargeGstRate?: number | null;
+}
+
+export interface OrderBill {
+  lines: OrderBillLine[];
+  sources: BillLineSource[];
+  /** The 9 keys of `saleTotalsSchema`, exactly as `postInvoice` recomputes them. */
+  totals: TotalsOnly;
+  /** The full engine result (per-line tax, `taxPaise`) for the check and the rate summary. */
+  computed: InvoiceTotals;
+  /** Food value before discount: dishes and priced add-ons that are not free. */
+  subtotalPaise: Paise;
+  /** Order discount on this bill (the sum of the line discounts). */
+  discountPaise: Paise;
+  serviceChargePaise: Paise;
+  taxPaise: Paise;
+  /** Free dishes on this bill, and what they would have cost. */
+  compCount: number;
+  compValuePaise: Paise;
+  /** Order items on this bill (rows, not quantity). */
+  itemCount: number;
+}
+
+/** Void items are gone; pending items (a QR order not yet accepted) are not part of any bill. */
+export function isBillableItem(item: Pick<BillItem, "status">): boolean {
+  return item.status !== "void" && item.status !== "pending";
+}
+
+/** Split-bill numbers that have billable items, lowest first. */
+export function billNumbers(items: readonly Pick<BillItem, "status" | "bill_no">[]): number[] {
+  return [...new Set(items.filter(isBillableItem).map((i) => i.bill_no))].sort((a, b) => a - b);
+}
+
+/**
+ * GST rate of the service charge on a bill: the highest rate among its dishes
+ * that are paid for (a free dish does not count), or 5% when there are none.
+ * Pass the bill's billable items. A seller that does not charge tax still bills
+ * it at 0 (`manualLine`).
+ */
+export function serviceChargeGstRateFor(items: readonly Pick<BillItem, "gst_rate" | "is_comp">[]): number {
+  let rate: number | null = null;
+  for (const item of items) {
+    if (item.is_comp) continue;
+    const r = toNumber(item.gst_rate);
+    if (rate === null || r > rate) rate = r;
+  }
+  return rate ?? DEFAULT_SERVICE_CHARGE_GST_RATE;
+}
+
+/** Options for an order, from the order row and the business, with the same tax position the server uses. */
+export function orderBillOptions(
+  order: Pick<OrderRow, "discount" | "service_charge_percent">,
+  business: { gst_scheme: GstScheme; round_off_enabled: boolean },
+  extra: Partial<OrderBillOptions> = {},
+): OrderBillOptions {
+  return {
+    chargeTax: chargesTax(business.gst_scheme),
+    roundOff: business.round_off_enabled,
+    isInterState: false,
+    discount: order.discount,
+    serviceChargePercent: order.service_charge_percent,
+    ...extra,
+  };
+}
+
+function toQuantity(value: number | string): string {
+  try {
+    return new Decimal(value).toFixed();
+  } catch {
+    // The engine reports the bad line with its index.
+    return String(value);
+  }
+}
+
+function toNumber(value: number | string | null | undefined): number {
+  const n = Number(value ?? 0);
+  return Number.isFinite(n) ? n : 0;
+}
+
+/** Clamp to 0..100 (anything unreadable is 0). */
+function toPercent(value: number | string | null | undefined): number {
+  return Math.min(Math.max(toNumber(value), 0), 100);
+}
+
+function clip(text: string, suffix = ""): string {
+  const room = DESCRIPTION_MAX - suffix.length;
+  const body = text.length > room ? text.slice(0, room).trimEnd() : text;
+  return `${body}${suffix}`;
+}
+
+function percentLabel(percent: number): string {
+  return new Decimal(percent).toDecimalPlaces(2).toString();
+}
+
+/** A line not in the product list, built the way `addManualItem` builds one. */
+function manualLine(
+  line: {
+    description: string;
+    quantity: string;
+    unitPricePaise: number;
+    gstRate: number;
+    priceIncludesTax: boolean;
+    hsnCode: string | null;
+    unitCode: string;
+  },
+  chargeTax: boolean,
+): OrderBillLine {
+  return {
+    product_id: null,
+    description: line.description,
+    hsn_code: line.hsnCode || null,
+    quantity: line.quantity,
+    unit_code: line.unitCode,
+    unit_price_paise: line.unitPricePaise,
+    price_includes_tax: chargeTax ? line.priceIncludesTax : true,
+    discount_paise: 0,
+    gst_rate: chargeTax ? line.gstRate : 0,
+    cess_rate: 0,
+  };
+}
+
+function pricedModifiers(item: Pick<BillItem, "modifiers">): ItemModifier[] {
+  return (item.modifiers ?? []).filter((m) => Number.isInteger(m.price_paise) && m.price_paise > 0);
+}
+
+/** Dish plus priced add-ons, before any discount: what the item would cost. */
+function itemValuePaise(item: BillItem): Paise {
+  const quantity = toQuantity(item.quantity);
+  return pricedModifiers(item).reduce(
+    (sum, m) => sum + lineGross(quantity, m.price_paise),
+    lineGross(quantity, item.unit_price_paise),
+  );
+}
+
+/** The order discount that falls on this bill, in paise, never more than the bill's food value. */
+function resolveBillDiscount(
+  discount: OrderDiscount | null | undefined,
+  basePaise: Paise,
+  billNo: number | null | undefined,
+  billable: readonly BillItem[],
+): Paise {
+  if (!discount || basePaise <= 0) return 0;
+  if (discount.kind === "percent") {
+    return Math.min(percentOf(basePaise, toPercent(discount.percent)), basePaise);
+  }
+  const amount = Number.isFinite(discount.paise) ? Math.max(Math.floor(discount.paise), 0) : 0;
+  if (billNo === null || billNo === undefined) return Math.min(amount, basePaise);
+
+  // Split bills share a fixed discount in proportion to their food value, so the
+  // parts always add up to the order's discount.
+  const bases = new Map<number, Paise>();
+  for (const item of billable) {
+    if (item.is_comp) continue;
+    bases.set(item.bill_no, (bases.get(item.bill_no) ?? 0) + itemValuePaise(item));
+  }
+  const numbers = [...bases.keys()].sort((a, b) => a - b);
+  const orderBase = numbers.reduce((sum, n) => sum + (bases.get(n) ?? 0), 0);
+  const shares = allocateProportionally(
+    Math.min(amount, orderBase),
+    numbers.map((n) => bases.get(n) ?? 0),
+  );
+  const index = numbers.indexOf(billNo);
+  return index < 0 ? 0 : Math.min(shares[index], basePaise);
+}
+
+function engineLines(lines: readonly OrderBillLine[]) {
+  return lines.map((l) => ({
+    quantity: l.quantity,
+    unitPricePaise: l.unit_price_paise,
+    priceIncludesTax: l.price_includes_tax,
+    discountPaise: l.discount_paise,
+    gstRate: l.gst_rate,
+    cessRate: l.cess_rate,
+  }));
+}
+
+/**
+ * Turn order items into invoice lines and totals. Feed `lines` and `totals`
+ * straight into the sale payload (with `bill_discount_paise: 0`) and post it
+ * with the same `chargeTax`, `roundOff` and inter-state flag: the server's
+ * recomputation then matches to the paisa. Throws `GstEngineError` for data the
+ * engine rejects (it cannot happen for rows the database accepted).
+ */
+export function computeOrderBill(items: readonly BillItem[], opts: OrderBillOptions): OrderBill {
+  const { chargeTax, roundOff } = opts;
+  const isInterState = opts.isInterState ?? false;
+  const billNo = opts.billNo ?? null;
+  const billable = items.filter(isBillableItem);
+  const selected = billNo === null ? billable : billable.filter((i) => i.bill_no === billNo);
+
+  const lines: OrderBillLine[] = [];
+  const sources: BillLineSource[] = [];
+  let compCount = 0;
+  let compValuePaise = 0;
+
+  for (const item of selected) {
+    const quantity = toQuantity(item.quantity);
+    const description = itemDisplayName(item);
+    const gstRate = toNumber(item.gst_rate);
+
+    if (item.is_comp) {
+      compCount += 1;
+      compValuePaise += itemValuePaise(item);
+      lines.push(
+        manualLine(
+          {
+            description: clip(description, COMP_SUFFIX),
+            quantity,
+            unitPricePaise: 0,
+            gstRate,
+            priceIncludesTax: item.price_includes_tax,
+            hsnCode: item.hsn_code,
+            unitCode: item.unit_code,
+          },
+          chargeTax,
+        ),
+      );
+      sources.push({ kind: "comp", itemId: item.id });
+      continue;
+    }
+
+    if (item.product_id) {
+      lines.push({
+        product_id: item.product_id,
+        description: clip(description),
+        hsn_code: item.hsn_code || null,
+        quantity,
+        unit_code: item.unit_code,
+        unit_price_paise: item.unit_price_paise,
+        price_includes_tax: item.price_includes_tax,
+        discount_paise: 0,
+        gst_rate: gstRate,
+        cess_rate: toNumber(item.cess_rate),
+      });
+    } else {
+      // An open item typed in by staff: already a manual line.
+      lines.push(
+        manualLine(
+          {
+            description: clip(description),
+            quantity,
+            unitPricePaise: item.unit_price_paise,
+            gstRate,
+            priceIncludesTax: item.price_includes_tax,
+            hsnCode: item.hsn_code,
+            unitCode: item.unit_code,
+          },
+          chargeTax,
+        ),
+      );
+    }
+    sources.push({ kind: "dish", itemId: item.id });
+
+    for (const modifier of pricedModifiers(item)) {
+      lines.push(
+        manualLine(
+          {
+            description: clip(`+ ${modifier.name.trim()}`),
+            quantity,
+            unitPricePaise: modifier.price_paise,
+            gstRate,
+            priceIncludesTax: item.price_includes_tax,
+            hsnCode: item.hsn_code,
+            unitCode: MANUAL_LINE_UNIT,
+          },
+          chargeTax,
+        ),
+      );
+      sources.push({ kind: "addon", itemId: item.id });
+    }
+  }
+
+  // ── Order discount → line discounts over the food lines (comps weigh nothing) ──
+  const weights = lines.map((l, i) => (sources[i].kind === "comp" ? 0 : lineGross(l.quantity, l.unit_price_paise)));
+  const subtotalPaise = weights.reduce((sum, w) => sum + w, 0);
+  const discountPaise = resolveBillDiscount(opts.discount, subtotalPaise, billNo, billable);
+  allocateProportionally(discountPaise, weights).forEach((share, i) => {
+    lines[i].discount_paise = share;
+  });
+
+  // ── Service charge on the discounted taxable food value ──
+  let serviceChargePaise = 0;
+  const servicePercent = toPercent(opts.serviceChargePercent);
+  if (servicePercent > 0 && subtotalPaise > 0) {
+    const food = computeInvoice({ lines: engineLines(lines), chargeTax, isInterState, roundOff: false });
+    serviceChargePaise = percentOf(food.taxablePaise, servicePercent);
+    if (serviceChargePaise > 0) {
+      lines.push(
+        manualLine(
+          {
+            description: `Service charge (${percentLabel(servicePercent)}%)`,
+            quantity: "1",
+            unitPricePaise: serviceChargePaise,
+            gstRate: toNumber(opts.serviceChargeGstRate ?? serviceChargeGstRateFor(selected)),
+            priceIncludesTax: false,
+            hsnCode: SERVICE_CHARGE_SAC,
+            unitCode: MANUAL_LINE_UNIT,
+          },
+          chargeTax,
+        ),
+      );
+      sources.push({ kind: "service_charge", itemId: null });
+    }
+  }
+
+  const computed = computeInvoice({
+    lines: engineLines(lines),
+    billDiscountPaise: 0,
+    chargeTax,
+    isInterState,
+    roundOff,
+  });
+
+  return {
+    lines,
+    sources,
+    totals: {
+      subtotalPaise: computed.subtotalPaise,
+      discountPaise: computed.discountPaise,
+      taxablePaise: computed.taxablePaise,
+      cgstPaise: computed.cgstPaise,
+      sgstPaise: computed.sgstPaise,
+      igstPaise: computed.igstPaise,
+      cessPaise: computed.cessPaise,
+      roundOffPaise: computed.roundOffPaise,
+      totalPaise: computed.totalPaise,
+    },
+    computed,
+    subtotalPaise,
+    discountPaise,
+    serviceChargePaise,
+    taxPaise: computed.taxPaise,
+    compCount,
+    compValuePaise,
+    itemCount: selected.length,
+  };
+}

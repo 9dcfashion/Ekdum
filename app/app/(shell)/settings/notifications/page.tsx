@@ -55,7 +55,15 @@ export default async function NotificationsPage() {
   }
 
   return (
-    <SettingsSection title="Notifications" description="Receipts sent to customers after a sale.">
+    <SettingsSection
+      title="Notifications"
+      description="Messages Sethly sends by email and WhatsApp: bill receipts to customers, the night report and alerts to you, and offers to guests."
+    >
+      <p className="mb-4 rounded-xl border bg-muted/50 px-3.5 py-3 text-sm text-muted-foreground">
+        These two switches cover every message, not only receipts. Switch email or WhatsApp off and nothing more is sent on
+        it: no receipts, no night report after you close the day, no alerts and no offers. The night report goes to the
+        business email and mobile number in Business settings. Offers only ever go to guests who said yes to them.
+      </p>
       <NotificationsForm
         key={`${b.notify_email_enabled}:${b.notify_whatsapp_enabled}`}
         initial={{ notify_email_enabled: b.notify_email_enabled, notify_whatsapp_enabled: b.notify_whatsapp_enabled }}
@@ -73,21 +81,21 @@ export default async function NotificationsPage() {
             )}
             <span>
               {jobsSecretSet
-                ? "The retry job is set up (JOBS_SECRET is set). Receipts that fail are tried again automatically."
-                : "JOBS_SECRET is not set, so the scheduled retry job cannot run. Receipts are still sent right after each sale, but failed ones are not retried on their own."}
+                ? "The retry job is set up (JOBS_SECRET is set). Messages that fail are tried again automatically."
+                : "JOBS_SECRET is not set, so the scheduled retry job cannot run. Messages are still sent right away (a receipt after each sale, the night report when you close the day), but failed ones are not retried on their own."}
             </span>
           </p>
           <p className="mt-2">Providers and keys are set in the server environment by whoever hosts Sethly for you, not on this page.</p>
         </InfoBox>
-        <InfoBox title="Failed receipts">
+        <InfoBox title="Failed messages">
           {canSeeJobs ? (
             <>
               <p>
                 <span className="tabular text-base font-semibold text-foreground">{failedCount}</span>{" "}
-                {failedCount === 1 ? "receipt" : "receipts"} could not be delivered in the last 30 days.
+                {failedCount === 1 ? "message" : "messages"} could not be delivered in the last 30 days.
               </p>
               <p className="mt-2">
-                Open the bill under{" "}
+                For a receipt, open the bill under{" "}
                 <Link href="/app/sales" className="text-primary underline-offset-4 hover:underline">
                   Sales
                 </Link>{" "}

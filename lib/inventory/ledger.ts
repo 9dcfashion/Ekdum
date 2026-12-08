@@ -1,4 +1,5 @@
 import { Decimal } from "@/lib/money";
+import { WASTAGE_REASON_LABELS } from "@/lib/recipes/wastage";
 import type { MovementType } from "@/lib/types/db";
 
 /** Pure helpers for the stock pages. Quantities have up to 3 decimals, so all maths is decimal.js. */
@@ -11,6 +12,11 @@ export const MOVEMENT_LABELS: Record<MovementType, string> = {
   adjustment: "Adjustment",
   sale_cancel: "Sale cancelled",
   purchase_cancel: "Purchase cancelled",
+  consumption: "Used in dishes",
+  consumption_reversal: "Used in dishes (reversed)",
+  wastage: "Wastage",
+  transfer_out: "Transfer out",
+  transfer_in: "Transfer in",
 };
 
 export function movementLabel(type: string): string {
@@ -27,9 +33,12 @@ export const ADJUSTMENT_REASON_LABELS: Record<AdjustmentReason, string> = {
   other: "Other",
 };
 
+const REASON_LABELS: Readonly<Record<string, string>> = { ...WASTAGE_REASON_LABELS, ...ADJUSTMENT_REASON_LABELS };
+
+/** The reason of a stock adjustment or a wastage entry, for display. Anything else is shown as written. */
 export function reasonLabel(reason: string | null | undefined): string {
   if (!reason) return "";
-  return ADJUSTMENT_REASON_LABELS[reason as AdjustmentReason] ?? reason;
+  return REASON_LABELS[reason] ?? reason;
 }
 
 type Qty = string | number;
@@ -146,6 +155,8 @@ export function movementSource(
       return { href: `/app/sales/${movement.source_id}`, label: "Sale bill" };
     case "purchase_bills":
       return { href: `/app/purchases/${movement.source_id}`, label: "Purchase bill" };
+    case "stock_transfers":
+      return { href: `/app/transfers/${movement.source_id}`, label: "Transfer" };
     case "credit_notes": {
       const invoiceId = creditNoteInvoices[movement.source_id];
       return invoiceId ? { href: `/app/sales/${invoiceId}`, label: "Credit note" } : null;

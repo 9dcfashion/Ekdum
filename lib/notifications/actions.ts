@@ -1,20 +1,21 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { after } from "next/server";
 import { runAction, unwrap, type ActionResult } from "@/lib/actions";
-import { processDueNotifications } from "./process";
 import { retryReceiptSchema, sendReceiptSchema } from "./schema";
+import { sendSoon as sendAfterResponse } from "./send-soon";
 
-/** Send the queued message right after the response, without making the user wait for it. */
-function sendSoon() {
-  after(async () => {
-    try {
-      await processDueNotifications();
-    } catch (error) {
-      console.error("[notifications] run after action failed:", error instanceof Error ? error.message : "unknown error");
-    }
-  });
+/**
+ * For other modules' Server Actions, signed in or public (guest feedback, QR orders): send queued
+ * messages right after the response, without making the user wait (`sendSoon()` after
+ * `queueMessage()` or an RPC that queues jobs). No need to await it.
+ *
+ * Every export of a "use server" file is also an action endpoint. That is harmless here: the worker
+ * only sends jobs that are already due (pg_cron would send them within a minute anyway), takes no
+ * input and returns nothing, so calling it is no more than one claim query.
+ */
+export async function sendSoon(): Promise<void> {
+  sendAfterResponse();
 }
 
 /**
@@ -31,7 +32,7 @@ export async function sendInvoiceReceiptAction(input: unknown): Promise<ActionRe
         p_recipient: data.channel === "email" ? data.email : null,
       }),
     ) as string | null;
-    sendSoon();
+    sendAfterResponse();
     revalidatePath(`/app/sales/${data.invoiceId}`);
     return { jobId };
   });
@@ -41,7 +42,7 @@ export async function sendInvoiceReceiptAction(input: unknown): Promise<ActionRe
 export async function retryInvoiceReceiptAction(input: unknown): Promise<ActionResult<{ jobId: string }>> {
   return runAction(retryReceiptSchema, input, { perm: ["sales.view_all", "sales.create"] }, async (data, ctx) => {
     unwrap(await ctx.supabase.rpc("retry_notification_job", { p_job_id: data.jobId }));
-    sendSoon();
+    sendAfterResponse();
     revalidatePath(`/app/sales/${data.invoiceId}`);
     return { jobId: data.jobId };
   });

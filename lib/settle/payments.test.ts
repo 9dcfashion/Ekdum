@@ -1,0 +1,149 @@
+import { describe, expect, it } from "vitest";
+import {
+  cashSuggestions,
+  chooseMethod,
+  describePayments,
+  emptyDraft,
+  fillBalance,
+  planPayments,
+  rupeesInput,
+  startSplit,
+  type PaymentDraft,
+} from "./payments";
+
+const TAB_OK = { tabAllowed: true };
+
+function split(amounts: Partial<PaymentDraft["amounts"]>, over: Partial<PaymentDraft> = {}): PaymentDraft {
+  const draft = emptyDraft("split");
+  return { ...draft, ...over, amounts: { ...draft.amounts, ...amounts } };
+}
+
+describe("planPayments: one mode", () => {
+  it("puts the whole bill on the chosen mode", () => {
+    const plan = planPayments(41200, emptyDraft("upi"), TAB_OK);
+    expect(plan.ok).toBe(true);
+    expect(plan.payments).toEqual([{ mode: "upi", amount_paise: 41200, reference: null }]);
+    expect(plan.remainingPaise).toBe(0);
+    expect(plan.changePaise).toBe(0);
+  });
+
+  it("keeps the card or UPI reference, trimmed; cash and tab never carry one", () => {
+    const card = { ...emptyDraft("card"), references: { cash: "x", upi: "", card: "  4242 ", credit: "y" } };
+    expect(planPayments(10000, card, TAB_OK).payments).toEqual([{ mode: "card", amount_paise: 10000, reference: "4242" }]);
+    const cash = { ...card, method: "cash" as const };
+    expect(planPayments(10000, cash, TAB_OK).payments[0].reference).toBeNull();
+  });
+
+  it("gives change for the cash handed over, and refuses short cash", () => {
+    const paid = planPayments(41200, { ...emptyDraft("cash"), tendered: "500" }, TAB_OK);
+    expect(paid.ok).toBe(true);
+    expect(paid.cashPaise).toBe(41200);
+    expect(paid.changePaise).toBe(8800);
+
+    const short = planPayments(41200, { ...emptyDraft("cash"), tendered: "400" }, TAB_OK);
+    expect(short.ok).toBe(false);
+    expect(short.shortPaise).toBe(1200);
+    expect(short.error).toBe("Cash received is short by ₹12.00");
+  });
+
+  it("treats blank cash received as the exact amount, and rejects nonsense", () => {
+    expect(planPayments(41200, emptyDraft("cash"), TAB_OK)).toMatchObject({ ok: true, changePaise: 0, shortPaise: 0 });
+    expect(planPayments(41200, { ...emptyDraft("cash"), tendered: "abc" }, TAB_OK)).toMatchObject({
+      ok: false,
+      error: "Enter the cash received",
+    });
+  });
+
+  it("needs the guest for a tab", () => {
+    const tab = planPayments(95000, emptyDraft("credit"), { tabAllowed: false });
+    expect(tab.ok).toBe(false);
+    expect(tab.error).toMatch(/name and mobile number/);
+    expect(planPayments(95000, emptyDraft("credit"), TAB_OK)).toMatchObject({
+      ok: true,
+      payments: [{ mode: "credit", amount_paise: 95000, reference: null }],
+    });
+  });
+
+  it("asks for nothing on a ₹0 bill (everything given free)", () => {
+    expect(planPayments(0, emptyDraft("credit"), { tabAllowed: false })).toMatchObject({ ok: true, payments: [], error: null });
+  });
+});
+
+describe("planPayments: split across modes", () => {
+  it("adds up the modes and reports what is left or extra", () => {
+    const left = planPayments(128400, split({ upi: "600" }), TAB_OK);
+    expect(left).toMatchObject({ ok: false, remainingPaise: 68400, error: "₹684.00 still to collect" });
+
+    const extra = planPayments(128400, split({ upi: "600", cash: "700" }), TAB_OK);
+    expect(extra).toMatchObject({ ok: false, remainingPaise: -1600, error: "₹16.00 more than the bill" });
+
+    const exact = planPayments(128400, split({ upi: "600", cash: "684" }, { tendered: "700" }), TAB_OK);
+    expect(exact.ok).toBe(true);
+    expect(exact.payments).toEqual([
+      { mode: "cash", amount_paise: 68400, reference: null },
+      { mode: "upi", amount_paise: 60000, reference: null },
+    ]);
+    expect(exact.changePaise).toBe(1600);
+  });
+
+  it("rejects amounts that are not money", () => {
+    expect(planPayments(10000, split({ upi: "1O0" }), TAB_OK)).toMatchObject({ ok: false, error: "Enter valid amounts" });
+    expect(planPayments(10000, split({ upi: "-5", cash: "105" }), TAB_OK).ok).toBe(false);
+  });
+
+  it("refuses a tab part without the guest", () => {
+    const plan = planPayments(10000, split({ cash: "40", credit: "60" }), { tabAllowed: false });
+    expect(plan.ok).toBe(false);
+    expect(plan.error).toMatch(/tab/);
+  });
+
+  it("starts a split with the whole amount on the mode that was chosen", () => {
+    const draft = startSplit(emptyDraft("upi"), 128450);
+    expect(draft.method).toBe("split");
+    expect(draft.amounts).toEqual({ cash: "", upi: "1284.50", card: "", credit: "" });
+    expect(startSplit(draft, 1)).toBe(draft);
+  });
+
+  it("fills the balance on a mode", () => {
+    const filled = fillBalance(split({ upi: "600" }), "cash", 128400);
+    expect(filled.amounts.cash).toBe("684");
+    expect(planPayments(128400, filled, TAB_OK).ok).toBe(true);
+    // Nothing left: unchanged.
+    expect(fillBalance(filled, "card", 128400)).toBe(filled);
+    // Not split: unchanged.
+    const single = emptyDraft("cash");
+    expect(fillBalance(single, "upi", 100)).toBe(single);
+  });
+
+  it("goes back to one mode, keeping the cash received", () => {
+    const back = chooseMethod({ ...split({ upi: "1" }), tendered: "500" }, "cash", 41200);
+    expect(back).toMatchObject({ method: "cash", tendered: "500", amounts: { cash: "", upi: "", card: "", credit: "" } });
+  });
+});
+
+describe("cash helpers", () => {
+  it("suggests the exact amount and the next round notes", () => {
+    expect(cashSuggestions(41200)).toEqual([41200, 45000, 50000, 200000]);
+    expect(cashSuggestions(128400)).toEqual([128400, 130000, 150000, 200000]);
+    expect(cashSuggestions(50000)).toEqual([50000, 200000]);
+    expect(cashSuggestions(0)).toEqual([]);
+  });
+
+  it("writes rupees for inputs without float noise", () => {
+    expect(rupeesInput(12345)).toBe("123.45");
+    expect(rupeesInput(12300)).toBe("123");
+    expect(rupeesInput(10)).toBe("0.10");
+    expect(rupeesInput(0)).toBe("");
+  });
+
+  it("describes the payments in words", () => {
+    expect(describePayments([])).toBe("Nothing to pay");
+    expect(describePayments([{ mode: "upi", amount_paise: 100, reference: null }])).toBe("UPI");
+    expect(
+      describePayments([
+        { mode: "upi", amount_paise: 60000, reference: null },
+        { mode: "cash", amount_paise: 68400, reference: null },
+      ]),
+    ).toBe("UPI ₹600.00 + Cash ₹684.00");
+  });
+});

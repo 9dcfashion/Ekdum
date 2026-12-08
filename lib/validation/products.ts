@@ -57,6 +57,13 @@ export const productSchema = z.object({
   track_inventory: z.boolean(),
   low_stock_threshold: quantityOptional,
   is_active: z.boolean(),
+  /** Storage path of the product photo (already uploaded by the browser). Blank means no photo. */
+  image_path: z
+    .string()
+    .trim()
+    .max(300, "Photo path is too long")
+    .nullish()
+    .transform((v) => (v ? v : null)),
   /** Create only: one entry per outlet. */
   opening_stock: z.array(openingStockEntrySchema).max(200).optional(),
 }).superRefine((v, ctx) => {

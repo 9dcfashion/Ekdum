@@ -1,10 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { createContext, useContext, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAppRouter as useRouter } from "@/lib/use-app-router";
-import { Check, ChevronDown, ChevronsUpDown, LogOut, Plus, Store } from "lucide-react";
+import { Check, ChevronDown, ChevronsUpDown, LogOut, Plus, Store, UtensilsCrossed } from "lucide-react";
 import { signOutAction } from "@/app/(auth)/actions";
 import { switchBusinessAction, switchOutletAction } from "@/app/app/actions";
 import { PoweredBy } from "@/components/brand";
@@ -20,7 +20,8 @@ import {
 import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { useAction } from "@/lib/use-action";
 import { cn } from "@/lib/utils";
-import { NAV_GROUPS, TINTS, allowedItems, isActivePath } from "./nav";
+import type { BusinessType } from "@/lib/types/db";
+import { NAV_GROUPS, TINTS, allowedItems, isActivePath, type OutletKind } from "./nav";
 
 export interface ShellData {
   userName: string;
@@ -28,10 +29,29 @@ export interface ShellData {
   roleName: string;
   businessId: string;
   businessName: string;
+  businessType: BusinessType;
   memberships: Array<{ businessId: string; businessName: string; roleName: string }>;
-  outlets: Array<{ id: string; name: string }>;
+  outlets: Array<{ id: string; name: string; kind: OutletKind }>;
   outletId: string | null;
+  /** Kind of the active outlet: a restaurant outlet gets the restaurant navigation. */
+  outletKind: OutletKind;
   permissions: string[];
+}
+
+const ShellDataContext = createContext<ShellData | null>(null);
+
+/** Makes the shell data readable by client components inside the shell (for example the settings tabs). */
+export function ShellDataProvider({ data, children }: { data: ShellData; children: React.ReactNode }) {
+  return <ShellDataContext.Provider value={data}>{children}</ShellDataContext.Provider>;
+}
+
+/** The shell data, or null outside the app shell. */
+export function useShellData(): ShellData | null {
+  return useContext(ShellDataContext);
+}
+
+function OutletIcon({ kind, className }: { kind: OutletKind; className?: string }) {
+  return kind === "restaurant" ? <UtensilsCrossed className={className} aria-hidden /> : <Store className={className} aria-hidden />;
 }
 
 export function initials(name: string): string {
@@ -121,28 +141,37 @@ export function OutletSwitcher({ data }: { data: ShellData }) {
   if (data.outlets.length === 1) {
     return (
       <span className="hidden items-center gap-1.5 rounded-full bg-muted px-3 py-1.5 text-xs font-medium text-muted-foreground sm:inline-flex">
-        <Store className="size-3.5" aria-hidden /> <span className="max-w-40 truncate">{current.name}</span>
+        <OutletIcon kind={current.kind} className="size-3.5" /> <span className="max-w-40 truncate">{current.name}</span>
       </span>
     );
   }
+  // Shops and restaurants have different sections, so a switch between the two starts from the home page.
+  const mixed = data.outlets.some((o) => o.kind !== current.kind);
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="outline" size="sm" className="rounded-full" disabled={pending} aria-label={`Outlet: ${current.name}. Switch outlet`}>
-          <Store aria-hidden /> <span className="max-w-24 truncate sm:max-w-36">{current.name}</span>
+          <OutletIcon kind={current.kind} /> <span className="max-w-24 truncate sm:max-w-36">{current.name}</span>
           <ChevronDown className="text-muted-foreground" aria-hidden />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56">
-        <DropdownMenuLabel>Billing from</DropdownMenuLabel>
+        <DropdownMenuLabel>Working at</DropdownMenuLabel>
         {data.outlets.map((o) => (
           <DropdownMenuItem
             key={o.id}
             className="py-2"
             onSelect={() => {
-              if (o.id !== data.outletId) run(() => switchOutletAction(o.id), { onSuccess: () => router.refresh() });
+              if (o.id === data.outletId) return;
+              run(() => switchOutletAction(o.id), {
+                onSuccess: () => {
+                  if (o.kind !== current.kind) router.replace("/app");
+                  router.refresh();
+                },
+              });
             }}
           >
+            {mixed ? <OutletIcon kind={o.kind} className="text-muted-foreground" /> : null}
             <span className="flex-1 truncate">{o.name}</span>
             {o.id === data.outletId ? <Check className="size-4" aria-label="Current" /> : null}
           </DropdownMenuItem>
@@ -185,7 +214,7 @@ export function UserMenu({ data }: { data: ShellData }) {
 export function MoreSheet({ data, trigger }: { data: ShellData; trigger: React.ReactNode }) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
-  const items = allowedItems(data.permissions);
+  const items = allowedItems(data.permissions, data.outletKind);
   const close = () => setOpen(false);
 
   return (

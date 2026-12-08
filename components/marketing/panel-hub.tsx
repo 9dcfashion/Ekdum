@@ -1,34 +1,54 @@
-import { BarChart3, Boxes, Globe, MessageCircle, ReceiptText, ShoppingBag, Star, Truck, Users, type LucideIcon } from "lucide-react";
+import {
+  BarChart3,
+  Bike,
+  Boxes,
+  ChefHat,
+  Gift,
+  MessageCircle,
+  QrCode,
+  ReceiptText,
+  ShoppingBag,
+  Star,
+  Truck,
+  Users,
+  UtensilsCrossed,
+  type LucideIcon,
+} from "lucide-react";
 import { Logo } from "@/components/brand";
 import { cn } from "@/lib/utils";
 
 /*
  * Chapter 2 infographic: everything Sethly connects, with the panel in the
- * middle. Solid, flowing lines are live today; dashed ones are planned.
+ * middle. Solid, flowing lines are live today; dashed ones are planned. The
+ * left column is for every business, the right one carries the café tools.
  *
- * Desktop draws a diagram: node positions are in a 1200x640 space shared by
+ * Desktop draws a diagram: node positions are in a 1200x860 space shared by
  * the SVG connectors and the absolutely positioned cards, inside a box with
  * the same aspect ratio, so lines and cards always meet. Below lg the same
  * data becomes a stacked list.
  */
 
-type HubNode = { title: string; note: string; icon: LucideIcon; x: number; y: number; soon?: boolean };
+type HubNode = { title: string; note: string; icon: LucideIcon; x: number; y: number; soon?: boolean; cafe?: boolean };
 
 const W = 1200;
-const H = 640;
+const H = 860;
 const CX = 600;
-const CY = 250;
+const CY = 350;
 
 const NODES: HubNode[] = [
-  { title: "Counter billing", note: "GST bills, printed or on WhatsApp", icon: ReceiptText, x: 130, y: 90 },
-  { title: "Stock & purchases", note: "Moves with every bill", icon: Boxes, x: 130, y: 250 },
-  { title: "Staff & roles", note: "Own login, own limits", icon: Users, x: 130, y: 410 },
-  { title: "Courier partners", note: "Tracking link for each parcel", icon: Truck, x: 1070, y: 90 },
-  { title: "WhatsApp & email", note: "A bill link for every sale", icon: MessageCircle, x: 1070, y: 250 },
-  { title: "Sales & reports", note: "Today's numbers, CA exports", icon: BarChart3, x: 1070, y: 410 },
-  { title: "Shopify store", note: "Listings and orders", icon: ShoppingBag, x: 330, y: 566, soon: true },
-  { title: "Your website", note: "Its orders, your stock", icon: Globe, x: 600, y: 566, soon: true },
-  { title: "Google reviews", note: "Read and reply here", icon: Star, x: 870, y: 566, soon: true },
+  { title: "Counter billing", note: "GST bills, even offline", icon: ReceiptText, x: 130, y: 70 },
+  { title: "Stock & purchases", note: "Moves with every bill", icon: Boxes, x: 130, y: 210 },
+  { title: "Staff & roles", note: "Own login, own limits", icon: Users, x: 130, y: 350 },
+  { title: "Courier partners", note: "Tracking link for each parcel", icon: Truck, x: 130, y: 490 },
+  { title: "Sales & reports", note: "Today's numbers, CA exports", icon: BarChart3, x: 130, y: 630 },
+  { title: "Tables & KOTs", note: "Captains, tokens, split bills", icon: UtensilsCrossed, x: 1070, y: 70, cafe: true },
+  { title: "Kitchen screen", note: "Each station, its own tickets", icon: ChefHat, x: 1070, y: 210, cafe: true },
+  { title: "QR menu", note: "Order from the table, no app", icon: QrCode, x: 1070, y: 350, cafe: true },
+  { title: "Guests & rewards", note: "Points and WhatsApp offers", icon: Gift, x: 1070, y: 490, cafe: true },
+  { title: "WhatsApp & email", note: "A bill link for every sale", icon: MessageCircle, x: 1070, y: 630 },
+  { title: "Shopify & website", note: "Online orders, same stock", icon: ShoppingBag, x: 330, y: 780, soon: true },
+  { title: "Swiggy & Zomato", note: "Once they approve Sethly", icon: Bike, x: 600, y: 780, soon: true },
+  { title: "Google review replies", note: "Reply from Sethly", icon: Star, x: 870, y: 780, soon: true },
 ];
 
 const LIVE = NODES.filter((n) => !n.soon);
@@ -46,6 +66,14 @@ function SoonPill({ className }: { className?: string }) {
   return (
     <span className={cn("rounded-full bg-saffron px-2 py-0.5 text-[10px] leading-none font-bold tracking-wide text-navy uppercase", className)}>
       Soon
+    </span>
+  );
+}
+
+function CafePill({ className }: { className?: string }) {
+  return (
+    <span className={cn("rounded-full bg-mint px-2 py-0.5 text-[10px] leading-none font-bold tracking-wide text-navy uppercase", className)}>
+      Cafés
     </span>
   );
 }
@@ -71,7 +99,7 @@ function NodeCard({ node, className }: { node: HubNode; className?: string }) {
         <span className="block text-[15px] leading-tight font-bold">{node.title}</span>
         <span className="mt-0.5 block text-[13px] leading-snug text-muted-foreground">{node.note}</span>
       </span>
-      {node.soon ? <SoonPill className="absolute -top-2 right-3" /> : null}
+      {node.soon ? <SoonPill className="absolute -top-2 right-3" /> : node.cafe ? <CafePill className="absolute -top-2 right-3" /> : null}
     </div>
   );
 }
@@ -88,7 +116,7 @@ function HubCard({ className, style }: { className?: string; style?: React.CSSPr
         ))}
       </div>
       <Logo href={null} tone="light" className="h-6" />
-      <p className="mt-3 text-[15px] leading-snug font-semibold">One panel for the whole shop</p>
+      <p className="mt-3 text-[15px] leading-snug font-semibold">One panel for your shop or café</p>
       <div className="mt-4 grid grid-cols-2 gap-2 text-xs">
         <p className="rounded-xl bg-white/[0.08] px-3 py-2">
           <span className="block text-lg leading-none font-extrabold">{LIVE.length}</span>
@@ -112,6 +140,9 @@ function Legend({ className }: { className?: string }) {
       <span className="flex items-center gap-2">
         <span aria-hidden className="w-7 border-t-2 border-dashed border-navy/35" /> Coming soon
       </span>
+      <span className="flex items-center gap-2">
+        <CafePill /> For cafés and quick-service restaurants
+      </span>
     </div>
   );
 }
@@ -122,7 +153,7 @@ export function PanelHub() {
       {/* Desktop diagram */}
       <div className="hidden lg:block">
         <Legend className="justify-end" />
-        <div className="relative mt-4 aspect-[15/8] w-full">
+        <div className="relative mt-4 aspect-[60/43] w-full">
           <svg viewBox={`0 0 ${W} ${H}`} className="absolute inset-0 size-full" aria-hidden>
             {NODES.map((n) =>
               n.soon ? (
@@ -178,7 +209,7 @@ export function PanelHub() {
         <h3 className="flex items-center justify-center gap-2 text-sm font-bold">
           <span aria-hidden className="size-2 rounded-full bg-saffron" /> Working today
         </h3>
-        <ul className="mt-3 grid gap-2 sm:grid-cols-2 md:grid-cols-3">
+        <ul className="mt-4 grid gap-3 sm:grid-cols-2">
           {LIVE.map((n) => (
             <li key={n.title}>
               <NodeCard node={n} className="h-full" />
@@ -199,7 +230,7 @@ export function PanelHub() {
       </div>
 
       <figcaption className="mt-6 text-center text-sm text-muted-foreground">
-        Fig. 2 · Everything Sethly connects. Solid lines work today; dashed ones are being built.
+        Fig. 2 · Everything Sethly connects, for shops and cafés. Solid lines work today; dashed ones are being built.
       </figcaption>
     </figure>
   );

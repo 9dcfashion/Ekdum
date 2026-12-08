@@ -20,7 +20,7 @@ export function ProductsStep({ data }: { data: WizardData }) {
   const router = useRouter();
   const add = useAction();
   const finish = useAction();
-  const [products, setProducts] = useState(data.products);
+  const [products, setProducts] = useState<Array<{ id: string; name: string }>>(data.products);
   const pack = useAction();
   const [packAdded, setPackAdded] = useState(0);
   const [destination, setDestination] = useState("/app");

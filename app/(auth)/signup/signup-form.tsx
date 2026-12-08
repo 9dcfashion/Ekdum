@@ -8,11 +8,23 @@ import { useForm } from "react-hook-form";
 import { Field } from "@/components/shared/field";
 import { SubmitButton } from "@/components/shared/submit-button";
 import { Input } from "@/components/ui/input";
+import type { BusinessType } from "@/lib/types/db";
 import { useAction } from "@/lib/use-action";
 import { signUpSchema, type SignUpInput } from "@/lib/validation/auth";
+import { SIGNUP_TYPE_COOKIE } from "@/lib/validation/onboarding";
 import { signUpAction } from "../actions";
 
-export function SignupForm() {
+/**
+ * Remember what the visitor said they run until onboarding asks. A cookie, because
+ * the email confirmation link brings them back without the query string. It only
+ * preselects a choice, and onboarding checks the value again.
+ */
+function rememberBusinessType(type: BusinessType) {
+  const secure = window.location.protocol === "https:" ? "; secure" : "";
+  document.cookie = `${SIGNUP_TYPE_COOKIE}=${type}; path=/; max-age=${60 * 60 * 24 * 7}; samesite=lax${secure}`;
+}
+
+export function SignupForm({ businessType = null }: { businessType?: BusinessType | null }) {
   const router = useRouter();
   const { run, pending } = useAction();
   const [sentTo, setSentTo] = useState<string | null>(null);
@@ -29,7 +41,7 @@ export function SignupForm() {
         <p className="mt-3 font-medium">Check your email</p>
         <p className="mt-1 text-sm text-muted-foreground">
           We sent a confirmation link to <span className="font-medium text-foreground">{sentTo}</span>. Open it to
-          verify your email and continue setting up your shop.
+          verify your email and continue setting up your {businessType === "restaurant" ? "café" : businessType === "both" ? "business" : "shop"}.
         </p>
       </div>
     );
@@ -42,9 +54,10 @@ export function SignupForm() {
       onSubmit={form.handleSubmit((values) =>
         run(() => signUpAction(values), {
           onSuccess: ({ needsVerification }) => {
+            if (businessType) rememberBusinessType(businessType);
             if (needsVerification) setSentTo(values.email);
             else {
-              router.replace("/onboarding");
+              router.replace(businessType ? `/onboarding?type=${businessType}` : "/onboarding");
               router.refresh();
             }
           },

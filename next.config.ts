@@ -70,6 +70,21 @@ const nextConfig: NextConfig = {
         source: "/i/:token*",
         headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
       },
+      // A table's QR link (/m/{slug}?t={token}); the plain web menu stays indexable.
+      {
+        source: "/m/:slug",
+        has: [{ type: "query", key: "t" }],
+        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
+      },
+      // A guest's order status page and their personal opt-out link.
+      {
+        source: "/o/:token*",
+        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
+      },
+      {
+        source: "/u/:token*",
+        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
+      },
     ];
   },
 };

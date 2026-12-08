@@ -5,6 +5,15 @@ import { useAppRouter as useRouter } from "@/lib/use-app-router";
 import { ArrowLeft } from "lucide-react";
 import { SubmitButton } from "@/components/shared/submit-button";
 import { Button } from "@/components/ui/button";
+import type { WizardData } from "../wizard";
+
+/**
+ * The first outlet serves food (a café or restaurant counter), so the later steps
+ * talk about dishes and orders. Before the outlet exists, the business type decides.
+ */
+export function servesFood(data: Pick<WizardData, "outlet" | "business">): boolean {
+  return data.outlet ? data.outlet.kind === "restaurant" : data.business?.business_type === "restaurant";
+}
 
 /** After a step saves, go to the next one. router.refresh() reloads the server data for it. */
 export function useGoToStep() {

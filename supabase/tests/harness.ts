@@ -143,7 +143,7 @@ export interface TestBusiness {
   id: string;
   ownerId: string;
   outletId: string;
-  roles: Record<"owner" | "manager" | "cashier" | "dispatch", string>;
+  roles: Record<"owner" | "manager" | "cashier" | "dispatch" | "captain" | "kitchen", string>;
 }
 
 /** Create a business with one outlet and server-allocated invoice + credit note series. */
@@ -263,6 +263,81 @@ export async function createProduct(
       [business.id, business.outletId, id, over.opening],
     );
   }
+  return id;
+}
+
+/** Turn an outlet into a restaurant (as the server would after the owner saves the restaurant settings). */
+export async function makeRestaurant(
+  db: Db,
+  business: TestBusiness,
+  over: Partial<{
+    outletId: string;
+    service_mode: "counter" | "table" | "both";
+    service_charge_percent: number;
+    public_slug: string | null;
+    menu_public: boolean;
+    qr_ordering: "off" | "staff_accept" | "auto";
+    online_ordering: boolean;
+  }> = {},
+): Promise<void> {
+  await db.query(
+    `update public.outlets
+     set kind = 'restaurant', service_mode = $3, service_charge_percent = $4, public_slug = $5,
+         menu_public = $6, qr_ordering = $7, online_ordering = $8
+     where id = $1 and business_id = $2`,
+    [
+      over.outletId ?? business.outletId,
+      business.id,
+      over.service_mode ?? "both",
+      over.service_charge_percent ?? 0,
+      over.public_slug ?? null,
+      over.menu_public ?? false,
+      over.qr_ordering ?? "off",
+      over.online_ordering ?? false,
+    ],
+  );
+}
+
+/** A menu dish with the restaurant defaults: 5 % GST included in the price, SAC 996331, no stock tracking. */
+export async function createDish(
+  db: Db,
+  business: TestBusiness,
+  over: Partial<{
+    name: string;
+    sale_price_paise: number;
+    gst_rate: number;
+    price_includes_tax: boolean;
+    food_type: "veg" | "non_veg" | "egg" | null;
+    station_id: string | null;
+    category_id: string | null;
+    variant_of: string | null;
+    variant_label: string | null;
+    has_variants: boolean;
+    track_inventory: boolean;
+  }> = {},
+): Promise<string> {
+  const id = randomUUID();
+  await db.query(
+    `insert into public.products (id, business_id, name, hsn_code, unit_code, gst_rate, sale_price_paise, price_includes_tax,
+                                  track_inventory, is_menu_item, food_type, station_id, category_id, variant_of,
+                                  variant_label, has_variants)
+     values ($1, $2, $3, '996331', 'NOS', $4, $5, $6, $7, true, $8, $9, $10, $11, $12, $13)`,
+    [
+      id,
+      business.id,
+      over.name ?? `Dish ${id.slice(0, 6)}`,
+      over.gst_rate ?? 5,
+      over.sale_price_paise ?? 100_00,
+      over.price_includes_tax ?? true,
+      over.track_inventory ?? false,
+      over.food_type === undefined ? "veg" : over.food_type,
+      over.station_id ?? null,
+      over.category_id ?? null,
+      over.variant_of ?? null,
+      over.variant_label ?? null,
+      over.has_variants ?? false,
+    ],
+  );
   return id;
 }
 

@@ -2,8 +2,8 @@ import type { Business, Outlet, SalesInvoice, SalesInvoiceItem, SalesPayment } f
 
 /**
  * Only the business columns an invoice document prints (plus the two delivery switches the worker reads).
- * `invoice_tagline` and `signatory_label` are optional so a seller snapshot saved on a POS device before
- * they existed still prints (with no tagline and "Authorised Signatory").
+ * `invoice_tagline`, `signatory_label` and `fssai_number` are optional so a seller snapshot saved on a POS
+ * device before they existed still prints (with no tagline, "Authorised Signatory" and no FSSAI line).
  */
 export type InvoiceBusiness = Pick<
   Business,
@@ -32,14 +32,25 @@ export type InvoiceBusiness = Pick<
   Partial<
     Pick<
       Business,
-      "invoice_tagline" | "signatory_label" | "default_print_format" | "notify_email_enabled" | "notify_whatsapp_enabled"
+      | "invoice_tagline"
+      | "signatory_label"
+      | "default_print_format"
+      | "notify_email_enabled"
+      | "notify_whatsapp_enabled"
+      | "fssai_number"
     >
   >;
 
+/**
+ * The outlet the bill was issued from. `kind` (shop / restaurant) shapes the thermal slip and
+ * `fssai_number` is the outlet's own FSSAI licence (the business number applies when it is null).
+ * Both are optional for the same reason as above: POS seller snapshots made before they existed.
+ */
 export type InvoiceOutlet = Pick<
   Outlet,
   "id" | "name" | "address_line1" | "address_line2" | "city" | "pincode" | "state_code" | "phone"
->;
+> &
+  Partial<Pick<Outlet, "kind" | "fssai_number">>;
 
 export type InvoiceItemRow = Pick<
   SalesInvoiceItem,

@@ -4,7 +4,14 @@ import { inflateSync } from "node:zlib";
 import { createElement } from "react";
 import { renderToBuffer } from "@react-pdf/renderer";
 import { describe, expect, it } from "vitest";
-import { fixtureBundle, fixtureItem, referenceBundle } from "@/lib/invoices/fixtures";
+import {
+  FIXTURE_BUSINESS_FSSAI,
+  FIXTURE_OUTLET_FSSAI,
+  fixtureBundle,
+  fixtureItem,
+  referenceBundle,
+  restaurantBundle,
+} from "@/lib/invoices/fixtures";
 import { qrDataUrl } from "@/lib/invoices/qr";
 import { buildInvoiceView } from "@/lib/invoices/view";
 import { invoicePdfFilename, pdfMoney, pdfSafeDeep, pdfSigned, pdfText } from "./format";
@@ -179,6 +186,38 @@ describe("the shopkeeper's boxed layout", () => {
     expect(text).toContain("CASH MEMO");
     expect(text).toContain("Bill No: A/2627/00042");
     expect(text).not.toMatch(/GSTIN|HSN|SGST|CGST|IGST|Place of Supply/);
+  });
+
+  it("prints a café bill: FSSAI licence, add-on, free dish, service charge and the order note", async () => {
+    const pdf = await renderInvoicePdf(restaurantBundle());
+    keep("restaurant-cafe.pdf", pdf);
+    expect(pageCount(pdf)).toBe(1);
+    const text = joinedText(pdf);
+    for (const expected of [
+      "Brew & Bun",
+      `FSSAI Lic. No. ${FIXTURE_BUSINESS_FSSAI}`,
+      "Description",
+      "HSN/SAC",
+      "Cappuccino (Large)",
+      "+ Extra shot",
+      "Masala Dosa (complimentary)",
+      "Free",
+      "Service charge (10%)",
+      "Note: Order #41 · Table 7",
+    ]) {
+      expect(text, expected).toContain(expected);
+    }
+    expect(text).not.toMatch(/Description of Goods|HSN Code|NOS|PCS/);
+  });
+
+  it("prints the outlet's own FSSAI licence on a cash memo", async () => {
+    const pdf = await renderInvoicePdf(
+      restaurantBundle({ documentType: "cash_memo", outlet: { fssai_number: FIXTURE_OUTLET_FSSAI } }),
+    );
+    const text = joinedText(pdf);
+    expect(text).toContain(`FSSAI Lic. No. ${FIXTURE_OUTLET_FSSAI}`);
+    expect(text).not.toContain(FIXTURE_BUSINESS_FSSAI);
+    expect(text).not.toMatch(/GSTIN|SGST|CGST|IGST/);
   });
 
   it("repeats the item header and numbers the pages of a long bill", async () => {

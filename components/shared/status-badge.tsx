@@ -32,6 +32,16 @@ const STATUS: Record<string, { label: string; tone: Tone }> = {
   sending: { label: "Sending", tone: "blue" },
   sent: { label: "Sent", tone: "green" },
   failed: { label: "Failed", tone: "red" },
+  // restaurant orders (`sent` above doubles as "sent to the kitchen")
+  open: { label: "Open", tone: "blue" },
+  billed: { label: "Bill printed", tone: "indigo" },
+  settled: { label: "Settled", tone: "green" },
+  // order items / kitchen tickets
+  new: { label: "New", tone: "gray" },
+  preparing: { label: "Preparing", tone: "amber" },
+  ready: { label: "Ready", tone: "green" },
+  served: { label: "Served", tone: "gray" },
+  void: { label: "Void", tone: "red" },
   // generic
   active: { label: "Active", tone: "green" },
   inactive: { label: "Inactive", tone: "gray" },

@@ -50,6 +50,16 @@ const UNIQUE_MESSAGES: Array<[RegExp, string]> = [
   [/purchase_bills_vendor_invoice_uniq/, "This vendor invoice number has already been entered for this financial year"],
   [/sales_invoices_number_uniq/, "This bill number has already been used"],
   [/business_members_business_id_user_id_key/, "This person is already a member of the business"],
+  // Restaurant
+  [/kitchen_stations_name_uniq/, "A kitchen station with this name already exists"],
+  [/modifier_groups_name_uniq/, "An add-on group with this name already exists"],
+  [/modifiers_name_uniq/, "This group already has an add-on with this name"],
+  [/dining_areas_name_uniq/, "This outlet already has an area with this name"],
+  [/dining_tables_name_uniq/, "This outlet already has a table with this name"],
+  [/outlets_public_slug_key/, "This web address is already taken"],
+  [/orders_one_active_per_table/, "This table already has a running order"],
+  [/recipe_items_product_id_ingredient_id_key/, "This ingredient is already in the recipe"],
+  [/loyalty_rewards_product_uniq/, "This dish already has a reward"],
 ];
 
 /** Turn a Supabase/Postgres error into something a shop owner can read. */

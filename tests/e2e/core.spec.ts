@@ -123,3 +123,77 @@ test("the bill page is private: a signed-out visitor is sent to login", async ({
   expect(visitor.url()).toContain("/login");
   await anonymous.close();
 });
+
+/**
+ * The café journey: /signup?type=restaurant preselects the café setup, the outlet
+ * gets tables and a kitchen, a starter menu goes in with one tap, and setup ends
+ * on the orders screen. A second account, so the shop journey above is untouched.
+ */
+test.describe("café onboarding", () => {
+  const cafeEmail = `e2e+cafe-${stamp}@example.com`;
+  let cafe: Page;
+
+  test.beforeAll(async ({ browser }) => {
+    cafe = await browser.newPage();
+  });
+  test.afterAll(async () => {
+    await cafe.close();
+  });
+
+  test("sign up from the café page", async () => {
+    await cafe.goto("/signup?type=restaurant");
+    await expect(cafe.getByRole("heading", { name: "Start your café on Sethly" })).toBeVisible();
+    await cafe.getByLabel("Your name").fill("E2E Café Owner");
+    await cafe.getByLabel("Email").fill(cafeEmail);
+    await cafe.getByLabel("Password").fill(password);
+    await cafe.getByRole("button", { name: "Create account" }).click();
+    await expect(cafe).toHaveURL(/\/onboarding/);
+  });
+
+  test("set up the café", async () => {
+    // 1. Business: the café choice comes from the sign-up link.
+    await expect(cafe.getByLabel(/Café or quick-service restaurant/)).toBeChecked();
+    await cafe.getByLabel("Legal name").fill("E2E Brew and Bun");
+    await cafe.getByLabel("Café / restaurant name").fill("Brew & Bun");
+    await cafe.getByLabel("Not registered under GST").check();
+    await cafe.getByLabel("State").selectOption("27");
+    await cafe.getByLabel("FSSAI licence number").fill("11521999000012");
+    await cafe.getByRole("button", { name: "Save and continue" }).click();
+
+    // 2. Branding, 3. Payments: accept defaults
+    for (const heading of ["Branding", "Payments"]) {
+      await expect(cafe.getByRole("heading", { name: heading })).toBeVisible();
+      await cafe.getByRole("button", { name: "Save and continue" }).click();
+    }
+
+    // 4. Outlet: a café with four tables
+    await expect(cafe.getByRole("heading", { name: "Outlet" })).toBeVisible();
+    await expect(cafe.getByLabel("Outlet name")).toHaveValue("Main Café");
+    await cafe.getByLabel(/At tables/).check();
+    await cafe.getByLabel("How many tables?").fill("4");
+    await cafe.getByRole("button", { name: "Save and continue" }).click();
+
+    // 5. Invoices: the café footer
+    await expect(cafe.getByRole("heading", { name: "Invoices" })).toBeVisible();
+    await expect(cafe.getByLabel("Footer note")).toHaveValue("Thank you for dining with us!");
+    await cafe.getByRole("button", { name: "Save and continue" }).click();
+
+    // 6. Staff: a café's first hire defaults to Captain
+    await expect(cafe.getByRole("heading", { name: "Staff" })).toBeVisible();
+    await expect(cafe.getByLabel("Role").locator("option:checked")).toHaveText("Captain");
+    await cafe.getByRole("button", { name: "Skip for now" }).click();
+
+    // 7. Menu: the café starter menu and one dish of our own
+    // exact: "Start with a ready menu" is a heading on this step too.
+    await expect(cafe.getByRole("heading", { name: "Menu", exact: true })).toBeVisible();
+    const cafePack = cafe.getByRole("listitem").filter({ hasText: "Coffee, tea, coolers" });
+    await cafePack.getByRole("button", { name: /Add \d+ dishes/ }).click();
+    await expect(cafePack.getByText("Added")).toBeVisible();
+    await cafe.getByLabel("Dish name").fill(`House Special ${stamp}`);
+    await cafe.getByLabel("Price").fill("180");
+    await cafe.getByRole("button", { name: "Add dish" }).click();
+    await expect(cafe.getByText(/dishes on\s+your menu/)).toBeVisible();
+    await cafe.getByRole("button", { name: "Finish setup" }).click();
+    await expect(cafe).toHaveURL(/\/app\/orders/);
+  });
+});

@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Boxes, Store } from "lucide-react";
+import { Boxes, Plus, Store } from "lucide-react";
 import { AdjustStockDialog } from "@/components/inventory/adjust-stock-dialog";
 import { OutletFilter } from "@/components/inventory/outlet-filter";
+import { ProductThumb } from "@/components/products/product-thumb";
 import { EmptyState } from "@/components/shared/empty-state";
 import { FilterSelect, Pagination, SearchInput } from "@/components/shared/list-controls";
 import { MobileList, MobileListItem } from "@/components/shared/mobile-list";
@@ -25,6 +26,7 @@ interface ProductRow {
   unit_code: string;
   low_stock_threshold: number | null;
   category_id: string | null;
+  image_path: string | null;
   stock_levels: { quantity: number }[] | null;
 }
 
@@ -33,6 +35,7 @@ interface StockRow {
   name: string;
   sku: string | null;
   unit_code: string;
+  image_path: string | null;
   threshold: number | null;
   quantity: number;
   status: StockStatus;
@@ -80,6 +83,7 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
   const categoryId = uuid.safeParse(param(sp, "category")).success ? param(sp, "category") : "";
   const page = pageParam(sp);
   const canAdjust = ctx.can("inventory.adjust");
+  const canAddProduct = ctx.can("products.manage");
   const term = ilikeTerm(q);
 
   // "Low" compares two columns from two tables, which the API cannot filter on, so
@@ -89,7 +93,7 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
   for (let from = 0; from < MAX_PRODUCTS; from += CHUNK) {
     let query = ctx.supabase
       .from("products")
-      .select("id, name, sku, unit_code, low_stock_threshold, category_id, stock_levels(quantity)")
+      .select("id, name, sku, unit_code, low_stock_threshold, category_id, image_path, stock_levels(quantity)")
       .eq("business_id", ctx.business.id)
       .eq("track_inventory", true)
       .eq("is_active", true)
@@ -117,6 +121,7 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
       name: p.name,
       sku: p.sku,
       unit_code: p.unit_code,
+      image_path: p.image_path,
       threshold,
       quantity,
       status: stockStatus(quantity, threshold),
@@ -152,7 +157,20 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
       <PageHeader
         title="Inventory"
         description={`Stock at ${outlet.name}. Open a product to see every movement.`}
-        actions={canAdjust ? <AdjustStockDialog outlets={outletOptions} defaultOutletId={outlet.id} /> : null}
+        actions={
+          canAdjust || canAddProduct ? (
+            <>
+              {canAdjust ? <AdjustStockDialog outlets={outletOptions} defaultOutletId={outlet.id} /> : null}
+              {canAddProduct ? (
+                <Button asChild>
+                  <Link href="/app/products/new">
+                    <Plus aria-hidden /> Add product
+                  </Link>
+                </Button>
+              ) : null}
+            </>
+          ) : null
+        }
       />
 
       {!ctx.business.allow_negative_stock ? (
@@ -218,11 +236,13 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
           <EmptyState
             icon={Boxes}
             title="No stock-tracked products yet"
-            description="Add products with stock tracking turned on, then post a purchase bill or set opening stock to see quantities here."
+            description="Add a product with its photo and opening stock, or post a purchase bill, to see quantities here."
             action={
-              ctx.can("products.manage") ? (
+              canAddProduct ? (
                 <Button asChild>
-                  <Link href="/app/products">Go to Products</Link>
+                  <Link href="/app/products/new">
+                    <Plus aria-hidden /> Add product
+                  </Link>
                 </Button>
               ) : undefined
             }
@@ -236,6 +256,7 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
               <MobileListItem
                 key={r.id}
                 href={`/app/inventory/${r.id}?outlet=${outlet.id}`}
+                media={<ProductThumb path={r.image_path} className="size-12" />}
                 title={r.name}
                 subtitle={r.sku ? <span className="tabular">{r.sku}</span> : undefined}
                 value={
@@ -267,8 +288,9 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
                 {pageRows.map((r) => (
                   <tr key={r.id} className="hover:bg-muted/40">
                     <td className="max-w-64 truncate px-3 py-2">
-                      <Link href={`/app/inventory/${r.id}?outlet=${outlet.id}`} className="font-medium hover:underline">
-                        {r.name}
+                      <Link href={`/app/inventory/${r.id}?outlet=${outlet.id}`} className="flex items-center gap-2.5 font-medium">
+                        <ProductThumb path={r.image_path} className="size-9" />
+                        <span className="min-w-0 truncate hover:underline">{r.name}</span>
                       </Link>
                     </td>
                     <td className="tabular px-3 py-2">{r.sku ?? ""}</td>

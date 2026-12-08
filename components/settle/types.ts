@@ -1,0 +1,79 @@
+import type { ReactNode } from "react";
+import type { GstScheme } from "@/lib/gst";
+import type { OrderItemRow, OrderRow } from "@/lib/restaurant/types";
+import type { SettleGuestRecord } from "@/lib/settle/load";
+import type { BillLink } from "@/lib/settle/split";
+import type { FoodType, PrintFormat } from "@/lib/types/db";
+
+/** What the settle screen needs of the order (plain data from the server page). */
+export type SettleOrder = Pick<
+  OrderRow,
+  | "id"
+  | "outlet_id"
+  | "order_no"
+  | "order_type"
+  | "channel"
+  | "status"
+  | "guests"
+  | "customer_id"
+  | "customer_name"
+  | "customer_phone"
+  | "discount"
+  | "service_charge_percent"
+  | "payment_claimed_at"
+  | "created_at"
+> & {
+  table_name: string | null;
+  area_name: string | null;
+};
+
+export type SettleItem = OrderItemRow;
+
+export interface SettleSettings {
+  businessName: string;
+  upiId: string | null;
+  defaultPrintFormat: PrintFormat;
+  gstScheme: GstScheme;
+  roundOff: boolean;
+  /** Bills can go out on WhatsApp / by email (business notification settings). */
+  whatsappEnabled: boolean;
+  emailEnabled: boolean;
+  /** The outlet's own service charge (what "Add service charge" restores). */
+  outletServiceChargePercent: number;
+  /** The outlet prints KOT slips from the browser. */
+  kotPrintEnabled: boolean;
+}
+
+export interface SettlePerms {
+  /** orders.take: split the bill, remove or add the service charge. */
+  editOrder: boolean;
+  /** sales.discount (with orders.take): change the order discount. */
+  discount: boolean;
+  /** The role's discount limit, in percent. */
+  maxDiscountPercent: number;
+  /** customers.manage: save the guest and their WhatsApp choices. */
+  manageGuests: boolean;
+}
+
+/** An invoice of a bill that is already paid (null fields when this user cannot see it). */
+export interface PaidInvoiceView {
+  id: string;
+  invoiceNumber: string | null;
+  totalPaise: number | null;
+}
+
+export interface SettleScreenProps {
+  order: SettleOrder;
+  items: SettleItem[];
+  links: BillLink[];
+  invoices: Record<string, PaidInvoiceView>;
+  foodTypes: Record<string, FoodType | null>;
+  guest: SettleGuestRecord | null;
+  settings: SettleSettings;
+  perms: SettlePerms;
+  /**
+   * Shown above the guest and payment section (the reward points panel), so a
+   * reward is given before the Pay button on a phone. Renders nothing when empty.
+   */
+  rewards?: ReactNode;
+}

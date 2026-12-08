@@ -157,11 +157,20 @@ export async function requirePage(perm: Permission | readonly Permission[]): Pro
   return ctx;
 }
 
-/** The first page in the app this user is allowed to open. */
-export function homePathFor(ctx: Pick<AppContext, "can">): string {
+/**
+ * The first page in the app this user is allowed to open. On a restaurant outlet,
+ * captains land on the order board and the kitchen on the kitchen screen.
+ */
+export function homePathFor(ctx: Pick<AppContext, "can"> & { outlet?: Pick<Outlet, "kind"> | null }): string {
+  const restaurant = ctx.outlet?.kind === "restaurant";
   if (ctx.can("dashboard.view")) return "/app/dashboard";
+  if (restaurant) {
+    if (ctx.can("orders.take")) return "/app/orders";
+    if (ctx.can("kitchen.use")) return "/app/kitchen";
+  }
   if (ctx.can("sales.create")) return "/app/pos";
-  if (ctx.can("shipments.view")) return "/app/shipments";
+  // Courier shipments are a shop section: the restaurant navigation does not show them.
+  if (!restaurant && ctx.can("shipments.view")) return "/app/shipments";
   if (ctx.can(["sales.view_all", "sales.view_own"])) return "/app/sales";
   if (ctx.can("products.view")) return "/app/products";
   return "/app/no-access";

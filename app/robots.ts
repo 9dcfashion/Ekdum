@@ -6,7 +6,9 @@ export default function robots(): MetadataRoute.Robots {
     rules: {
       userAgent: "*",
       allow: "/",
-      disallow: ["/app", "/api", "/i", "/onboarding", "/auth", "/setup"],
+      // The restaurant menus (/m/{slug}) stay crawlable; table links (?t=) carry noindex.
+      // Guest order status (/o/) and unsubscribe (/u/) links hold private tokens.
+      disallow: ["/app", "/api", "/i", "/o/", "/u/", "/onboarding", "/auth", "/setup"],
     },
     sitemap: absoluteUrl("/sitemap.xml"),
   };

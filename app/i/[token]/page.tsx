@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Clock, Download, Mail, Phone } from "lucide-react";
+import { RatingWidget } from "@/components/feedback/rating-widget";
 import { InvoiceSheet } from "@/components/invoice/invoice-sheet";
+import { loadBillFeedback } from "@/lib/feedback/load";
 import { loadInvoiceBundle } from "@/lib/invoices/load";
 import { qrDataUrl } from "@/lib/invoices/qr";
 import { isPublicTokenShape } from "@/lib/invoices/token";
@@ -42,7 +44,8 @@ export default async function PublicInvoicePage({ params }: { params: Promise<{ 
   if (!(await rateLimitByIp("invoice:public", 60, 60))) return <TooManyRequests />;
 
   // Unknown and revoked links both come back as null, and both get the same page.
-  const bundle = await loadInvoiceBundle(createAdminClient(), { token });
+  const admin = createAdminClient();
+  const bundle = await loadInvoiceBundle(admin, { token });
   if (!bundle) notFound();
 
   const view = buildInvoiceView(bundle);
@@ -50,7 +53,11 @@ export default async function PublicInvoicePage({ params }: { params: Promise<{ 
   const total = view.totals.totalPaise;
   const showPay = !!view.upi && view.upi.due;
   // One QR for both places: small inside the bill's bank details, large in the pay box below it.
-  const upiQr = view.upi ? await qrDataUrl(view.upi.uri, 360) : null;
+  // The "How was it?" box: restaurant bills that are still valid only.
+  const [upiQr, feedback] = await Promise.all([
+    view.upi ? qrDataUrl(view.upi.uri, 360) : Promise.resolve(null),
+    view.cancelled ? Promise.resolve(null) : loadBillFeedback(admin, view.id),
+  ]);
   const pdfHref = `/api/invoices/${view.id}/pdf?token=${token}`;
 
   return (
@@ -123,6 +130,8 @@ export default async function PublicInvoicePage({ params }: { params: Promise<{ 
             </a>
           </section>
         ) : null}
+
+        {feedback ? <RatingWidget token={token} state={feedback} brandColor={brand} /> : null}
 
         {view.seller.phone || view.seller.email ? (
           <p className="mt-5 flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm">

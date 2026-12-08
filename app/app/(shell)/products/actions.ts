@@ -17,6 +17,7 @@ import {
   type RawImportValues,
 } from "@/lib/products/import";
 import { fetchAll, loadCategories, loadGstRates, loadUnits } from "@/lib/products/queries";
+import { BUCKETS, isOwnProductImagePath } from "@/lib/storage";
 import {
   categorySchema,
   productIdSchema,
@@ -83,6 +84,19 @@ export async function saveProductAction(input: unknown) {
         throw new ActionError(message, { category_id: [message] });
       }
     }
+    if (data.image_path && !isOwnProductImagePath(ctx.business.id, data.image_path)) {
+      const message = "That photo does not belong to this business. Add it again.";
+      throw new ActionError(message, { image_path: [message] });
+    }
+
+    // The photo being replaced, so its file can be removed once the new one is saved.
+    let previousImage: string | null = null;
+    if (data.id) {
+      const current = unwrap(
+        await ctx.supabase.from("products").select("image_path").eq("id", data.id).eq("business_id", ctx.business.id).maybeSingle(),
+      ) as { image_path: string | null } | null;
+      previousImage = current?.image_path ?? null;
+    }
 
     const row = {
       name: data.name,
@@ -99,10 +113,13 @@ export async function saveProductAction(input: unknown) {
       track_inventory: data.track_inventory,
       low_stock_threshold: data.track_inventory ? data.low_stock_threshold : null,
       is_active: data.is_active,
+      image_path: data.image_path,
     };
 
     const warnings: string[] = [];
     let id: string;
+    // Filled in by the database when left blank (see the products_assign_codes trigger).
+    let codes: { sku: string | null; barcode: string | null };
     const isNew = !data.id;
 
     if (data.id) {
@@ -112,20 +129,26 @@ export async function saveProductAction(input: unknown) {
           .update(row)
           .eq("id", data.id)
           .eq("business_id", ctx.business.id)
-          .select("id")
+          .select("id, sku, barcode")
           .maybeSingle(),
-      ) as { id: string } | null;
+      ) as { id: string; sku: string | null; barcode: string | null } | null;
       if (!updated) throw new ActionError("This product no longer exists");
       id = updated.id;
+      codes = { sku: updated.sku, barcode: updated.barcode };
+      if (previousImage && previousImage !== data.image_path) {
+        // Best effort: a leftover file is harmless, and the product is already saved.
+        await ctx.supabase.storage.from(BUCKETS.productImages).remove([previousImage]);
+      }
     } else {
       const created = unwrapProduct(
         await ctx.supabase
           .from("products")
           .insert({ ...row, business_id: ctx.business.id, created_by: ctx.user.id })
-          .select("id")
+          .select("id, sku, barcode")
           .single(),
-      ) as { id: string };
+      ) as { id: string; sku: string | null; barcode: string | null };
       id = created.id;
+      codes = { sku: created.sku, barcode: created.barcode };
     }
 
     // Cost price lives in its own table and needs products.view_cost as well.
@@ -160,7 +183,14 @@ export async function saveProductAction(input: unknown) {
 
     revalidatePath("/app/products");
     revalidatePath(`/app/products/${id}`);
-    return { id, warnings };
+    revalidatePath("/app/inventory");
+    return {
+      id,
+      warnings,
+      /** Codes the database created because the form left them blank. */
+      autoSku: !data.sku ? codes.sku : null,
+      autoBarcode: !data.barcode ? codes.barcode : null,
+    };
   });
 }
 
@@ -190,7 +220,7 @@ export async function deleteProductAction(input: unknown) {
       .delete()
       .eq("id", data.id)
       .eq("business_id", ctx.business.id)
-      .select("id");
+      .select("id, image_path");
     if (error) {
       if (error.code === "23503" || /append-only|foreign key/i.test(error.message ?? "")) {
         throw new ActionError(
@@ -200,7 +230,10 @@ export async function deleteProductAction(input: unknown) {
       throw new ActionError(describeDbError(error));
     }
     if (!deleted || deleted.length === 0) throw new ActionError("This product no longer exists");
+    const image = (deleted[0] as { image_path: string | null }).image_path;
+    if (image) await ctx.supabase.storage.from(BUCKETS.productImages).remove([image]);
     revalidatePath("/app/products");
+    revalidatePath("/app/inventory");
     return { id: data.id };
   });
 }

@@ -1,4 +1,4 @@
-import type { InvoiceView } from "@/lib/invoices/view";
+import { FREE_LABEL, codeLabel, isCountUnit, type InvoiceView, type InvoiceViewLine } from "@/lib/invoices/view";
 import { formatINR } from "@/lib/money";
 
 const money = (paise: number) => formatINR(paise, { symbol: false });
@@ -14,9 +14,94 @@ function Row({ left, right, bold }: { left: React.ReactNode; right: React.ReactN
 
 const Rule = () => <div className="thermal-rule" role="presentation" />;
 
+/** What each line of the slip prints under its name. */
+interface LineOptions {
+  /** Units after counted quantities ("2 PCS"): shop slips print them, compact restaurant slips do not. */
+  countUnits: boolean;
+  /** HSN under each line (otherwise printed once for the bill). */
+  hsn: boolean;
+  /** GST rate under each line (otherwise it is in the GST summary). */
+  gst: boolean;
+}
+
+function quantityText(line: InvoiceViewLine, options: LineOptions): string {
+  return line.unit && (options.countUnits || !isCountUnit(line.unit)) ? `${line.quantity} ${line.unit}` : line.quantity;
+}
+
+function Detail({ parts }: { parts: Array<string | null | false> }) {
+  const kept = parts.filter(Boolean);
+  return kept.length > 0 ? <p className="thermal-small">{`  ${kept.join(" | ")}`}</p> : null;
+}
+
+/**
+ * One line of the slip, drawn by kind (see InvoiceLineKind): an item takes a name row and a
+ * "qty x price" row, an add-on one indented row under its dish, a free dish says "Free", and a
+ * charge (service charge) is a single row with its GST explained when it is added on top.
+ */
+function SlipLine({ line, options }: { line: InvoiceViewLine; options: LineOptions }) {
+  const qty = quantityText(line, options);
+  const cess = line.cessPaise > 0 ? `Cess ${money(line.cessPaise)}` : null;
+  const discount = line.discountPaise > 0 ? `Disc -${money(line.discountPaise)}` : null;
+  const taxed = !!line.gstRate && line.cgstPaise + line.sgstPaise + line.igstPaise > 0;
+
+  switch (line.kind ?? "item") {
+    case "addon":
+      return (
+        <div className="thermal-item">
+          <Row
+            left={`  ${line.description}${line.quantity === "1" ? "" : ` ${qty} x ${money(line.unitPricePaise)}`}`}
+            right={money(line.totalPaise)}
+          />
+          <Detail parts={[cess, discount]} />
+        </div>
+      );
+    case "free":
+      return (
+        <div className="thermal-item">
+          <p className="thermal-item-name">{line.description}</p>
+          <Row left={`  ${qty}`} right={line.totalPaise === 0 ? FREE_LABEL : money(line.totalPaise)} />
+        </div>
+      );
+    case "charge":
+      return (
+        <div className="thermal-item">
+          <Row left={line.description} right={money(line.totalPaise)} />
+          <Detail
+            parts={[
+              // "50.00 + GST 5%" says why 10% of the food shows as 52.50.
+              taxed && !line.priceIncludesTax ? `${money(line.unitPricePaise)} + GST ${line.gstRate}` : null,
+              taxed && line.priceIncludesTax && options.gst ? `GST ${line.gstRate}` : null,
+              cess,
+              discount,
+            ]}
+          />
+        </div>
+      );
+    default:
+      return (
+        <div className="thermal-item">
+          <p className="thermal-item-name">{line.description}</p>
+          <Row left={`  ${qty} x ${money(line.unitPricePaise)}`} right={money(line.totalPaise)} />
+          <Detail
+            parts={[
+              options.hsn && line.hsn ? `HSN ${line.hsn}` : null,
+              options.gst && line.gstRate ? `GST ${line.gstRate}` : null,
+              cess,
+              discount,
+            ]}
+          />
+        </div>
+      );
+  }
+}
+
 /**
  * The thermal slip (80mm or 58mm). Plain markup styled by the print page's
  * <style> block: monospace, fixed width, no colours, nothing a receipt printer cannot draw.
+ *
+ * A restaurant bill (view.restaurant) is compact: its note ("Order #41 · Table 7", the pickup
+ * token) prints large under the bill number, and when the whole bill shares one HSN/SAC code and
+ * one GST rate they print once for the bill instead of under every dish.
  */
 export function ThermalReceipt({
   view,
@@ -31,6 +116,15 @@ export function ThermalReceipt({
 }) {
   const t = view.totals;
   const received = view.payments.filter((p) => p.mode !== "credit");
+  const compact = !!view.restaurant;
+  const codes = [...new Set(view.lines.map((l) => l.hsn).filter((code) => code.length > 0))];
+  const options: LineOptions = {
+    countUnits: !compact,
+    hsn: !compact || codes.length > 1,
+    gst: !compact || view.taxSummary.length > 1,
+  };
+  // The one code of a compact bill, printed once under the items.
+  const billCode = compact && view.showHsn && codes.length === 1 ? `${codeLabel(view)}: ${codes[0]}` : null;
 
   return (
     <article className="thermal" aria-label={`${view.title} ${view.number}`}>
@@ -49,12 +143,20 @@ export function ThermalReceipt({
         {view.seller.state ? <p>{view.seller.state}</p> : null}
         {view.seller.phone ? <p>Ph: {view.seller.phone}</p> : null}
         {view.seller.gstin ? <p className="thermal-bold">GSTIN: {view.seller.gstin}</p> : null}
+        {view.fssai ? <p className="thermal-bold">{view.fssai}</p> : null}
       </header>
 
       <Rule />
       <p className="thermal-center thermal-title">{view.title}</p>
       {view.cancelled ? <p className="thermal-center thermal-bold">*** CANCELLED ***</p> : null}
       <Row left={`No: ${view.number}`} right={view.date} />
+      {view.notes ? (
+        compact ? (
+          <p className="thermal-center thermal-note">{view.notes}</p>
+        ) : (
+          <p className="thermal-wrap">Note: {view.notes}</p>
+        )
+      ) : null}
       {cashier ? <p>Cashier: {cashier}</p> : null}
       {view.recipient ? (
         <div>
@@ -73,21 +175,10 @@ export function ThermalReceipt({
       <Rule />
       <Row left="Item" right="Amount" bold />
       <Rule />
-      {view.lines.map((line) => {
-        const detail = [
-          line.hsn ? `HSN ${line.hsn}` : null,
-          line.gstRate ? `GST ${line.gstRate}` : null,
-          line.cessPaise > 0 ? `Cess ${money(line.cessPaise)}` : null,
-          line.discountPaise > 0 ? `Disc -${money(line.discountPaise)}` : null,
-        ].filter(Boolean);
-        return (
-          <div key={line.lineNo} className="thermal-item">
-            <p className="thermal-item-name">{line.description}</p>
-            <Row left={`  ${line.quantity} ${line.unit} x ${money(line.unitPricePaise)}`} right={money(line.totalPaise)} />
-            {detail.length > 0 ? <p className="thermal-small">{`  ${detail.join(" | ")}`}</p> : null}
-          </div>
-        );
-      })}
+      {view.lines.map((line) => (
+        <SlipLine key={line.lineNo} line={line} options={options} />
+      ))}
+      {billCode ? <p className="thermal-small">{billCode}</p> : null}
       <Rule />
 
       {view.showTax ? (
@@ -199,6 +290,8 @@ export function thermalCss(paper: 80 | 58): string {
 .thermal-item { margin-bottom: 0.8mm; break-inside: avoid; }
 .thermal-item-name { font-weight: 600; }
 .thermal-item .thermal-small { white-space: pre-wrap; }
+.thermal-wrap { white-space: pre-wrap; }
+.thermal-note { font-size: ${font + 2}px; font-weight: 700; line-height: 1.25; white-space: pre-wrap; margin: 1mm 0 !important; }
 .thermal-total { font-size: ${font + 3}px; font-weight: 700; }
 .thermal-words { margin-top: 1.2mm !important; }
 .thermal-qr-block { margin-top: 2mm; break-inside: avoid; }

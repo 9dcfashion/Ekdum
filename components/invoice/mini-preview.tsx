@@ -3,6 +3,7 @@ import { financialYear } from "@/lib/dates";
 import { DOCUMENT_TITLES, type DocumentType } from "@/lib/gst/config";
 import { formatInvoiceNumber } from "@/lib/gst/numbering";
 import { getState, stateLabel } from "@/lib/gst/states";
+import { fssaiNumber, fssaiText } from "@/lib/invoices/view";
 
 const NAVY = "#1F3864";
 const LINE = "1px solid #000";
@@ -72,6 +73,7 @@ export function MiniInvoicePreview({
   footer,
   tagline,
   signatoryLabel,
+  fssai,
 }: {
   name: string;
   address?: string | null;
@@ -86,6 +88,8 @@ export function MiniInvoicePreview({
   tagline?: string | null;
   /** The title under "For {shop}", e.g. "Proprietor". */
   signatoryLabel?: string | null;
+  /** FSSAI licence number. Shown under the GSTIN once it is a full 14 digits, as on the real bill. */
+  fssai?: string | null;
 }) {
   let number = "A/2627/00001";
   try {
@@ -107,6 +111,14 @@ export function MiniInvoicePreview({
     ["Sample item 1", "1006", "2", "500.00", "1,000.00"],
     ["Sample item 2", "1006", "1", "1,000.00", "1,000.00"],
   ];
+  // Buyer on the left, the seller's numbers and the bill number on the right (lib/invoices/sheet.ts).
+  const fssaiLine = fssaiText(fssaiNumber(null, { fssai_number: fssai }));
+  const right: Array<{ text: string; accent: boolean }> = [];
+  if (gstin && !cashMemo) right.push({ text: `GSTIN : ${gstin}`, accent: true });
+  if (fssaiLine) right.push({ text: fssaiLine, accent: true });
+  right.push({ text: `${cashMemo ? "Bill" : "Invoice"} No: ${number}`, accent: false });
+  const left = ["Details of Buyer : Sample Customer", "Market Road, City"];
+  const partyRows = Math.max(left.length, right.length);
 
   return (
     <div
@@ -145,18 +157,21 @@ export function MiniInvoicePreview({
           {addressRow}
         </Box>
       </Row>
-      <Row>
-        <Box w={LEFT}>Details of Buyer : Sample Customer</Box>
-        <Box w={100 - LEFT} style={gstin && !cashMemo ? { ...bold, ...accent } : undefined}>
-          {gstin && !cashMemo ? `GSTIN : ${gstin}` : `${cashMemo ? "Bill" : "Invoice"} No: ${number}`}
-        </Box>
-      </Row>
-      <Row>
-        <Box w={LEFT} style={{ borderBottom: 0 }}>Market Road, City</Box>
-        <Box w={100 - LEFT} style={{ borderBottom: 0 }}>
-          {gstin && !cashMemo ? `Invoice No: ${number}` : ""}
-        </Box>
-      </Row>
+      {Array.from({ length: partyRows }, (_, i) => {
+        // The last row has no bottom line: the table header draws it.
+        const end = i === partyRows - 1 ? { borderBottom: 0 } : undefined;
+        const cell = right[i];
+        return (
+          <Row key={i}>
+            <Box w={LEFT} style={end}>
+              {left[i] ?? ""}
+            </Box>
+            <Box w={100 - LEFT} style={{ ...(cell?.accent ? { ...bold, ...accent } : undefined), ...end }}>
+              {cell?.text ?? ""}
+            </Box>
+          </Row>
+        );
+      })}
       <Row top>
         <Box w={A} center style={bold}>Sr.No</Box>
         <Box w={desc} center style={bold}>Description of Goods</Box>

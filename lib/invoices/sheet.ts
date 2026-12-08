@@ -1,6 +1,6 @@
 import { Decimal } from "@/lib/money";
 import { pdfMoney, pdfSigned } from "@/lib/pdf/format";
-import type { InvoiceView, InvoiceViewLine } from "./view";
+import { FREE_LABEL, codeLabel, isCountUnit, type InvoiceView, type InvoiceViewLine } from "./view";
 
 /**
  * The A4 bill as the shopkeepers already know it: an Excel-style grid with a
@@ -86,7 +86,8 @@ export interface InvoiceSheet {
 /** Rows beside the bank details when a UPI QR is printed there (it needs about three rows of height). */
 export const QR_ROWS = 3;
 
-const UNIT_HIDDEN = new Set(["PCS", "NOS"]);
+/** The Rate cell of a free line: it has no price to show, and "Free" is said once, in Amount. */
+const NO_RATE = "-";
 
 /** "18.00" → "9%", "3" → "1.5%", "0.25" → "0.125%". */
 function halfRate(rate: string): string {
@@ -144,6 +145,9 @@ function stripNumbering(term: string): string {
  * taxable value, so the column adds up to the subtotal below it. The Amount column is always
  * as wide as F, so amounts line up with the totals; extra columns take their room from the
  * description (and slightly narrower Sr.No and HSN columns).
+ *
+ * A bill of services (a restaurant, or any SAC code) heads the columns "Description" and
+ * "HSN/SAC" instead, since a meal is a supply of service, not goods.
  */
 export function sheetColumns(view: InvoiceView): SheetColumn[] {
   const showDiscount = view.lines.some((l) => l.preTaxDiscountPaise > 0);
@@ -153,12 +157,13 @@ export function sheetColumns(view: InvoiceView): SheetColumn[] {
   const sr = extra > 0 ? 6.5 : g.a;
   const hsn = view.showHsn ? (extra > 0 ? 10.5 : g.c) : 0;
   const description = 100 - sr - hsn - g.d - g.e - g.f - extra;
+  const services = codeLabel(view) === "HSN/SAC";
 
   const columns: SheetColumn[] = [
     { key: "sr", label: "Sr.No", width: sr, align: "center" },
-    { key: "description", label: "Description of Goods", width: description, align: "left" },
+    { key: "description", label: services ? "Description" : "Description of Goods", width: description, align: "left" },
   ];
-  if (view.showHsn) columns.push({ key: "hsn", label: "HSN Code", width: hsn, align: "center" });
+  if (view.showHsn) columns.push({ key: "hsn", label: services ? "HSN/SAC" : "HSN Code", width: hsn, align: "center" });
   columns.push(
     { key: "qty", label: "Qty", width: g.d, align: "center" },
     { key: "rate", label: "Rate", width: g.e, align: "center" },
@@ -169,10 +174,15 @@ export function sheetColumns(view: InvoiceView): SheetColumn[] {
   return columns;
 }
 
-function cellValue(key: SheetColumnKey, line: InvoiceViewLine, index: number, showUnits: boolean): string {
+/**
+ * One cell of the item table. `serial` is the Sr.No (null on an add-on row, which belongs to the
+ * dish above it). A free line shows "-" for the rate and "Free" for the amount.
+ */
+function cellValue(key: SheetColumnKey, line: InvoiceViewLine, serial: number | null, showUnits: boolean): string {
+  const free = line.kind === "free";
   switch (key) {
     case "sr":
-      return String(index + 1);
+      return serial === null ? "" : String(serial);
     case "description":
       return line.description;
     case "hsn":
@@ -180,13 +190,13 @@ function cellValue(key: SheetColumnKey, line: InvoiceViewLine, index: number, sh
     case "qty":
       return showUnits && line.unit ? `${line.quantity} ${line.unit}` : line.quantity;
     case "rate":
-      return pdfMoney(line.ratePaise);
+      return free ? NO_RATE : pdfMoney(line.ratePaise);
     case "discount":
       return line.preTaxDiscountPaise > 0 ? pdfMoney(line.preTaxDiscountPaise) : "";
     case "gst":
       return line.gstRate;
     case "amount":
-      return pdfMoney(line.taxablePaise);
+      return free && line.taxablePaise === 0 ? FREE_LABEL : pdfMoney(line.taxablePaise);
   }
 }
 
@@ -247,6 +257,8 @@ function partiesBlock(view: InvoiceView): InvoiceSheet["parties"] {
   const cashMemo = !view.showGstFields;
   const right: SheetText[] = [];
   if (view.seller.gstin) right.push({ text: `GSTIN : ${view.seller.gstin}`, accent: true });
+  // The seller's other licence, right under the GSTIN (first on a cash memo, which has none).
+  if (view.fssai) right.push({ text: view.fssai, accent: true });
   right.push({ text: `${cashMemo ? "Bill" : "Invoice"} No: ${view.number}` });
   right.push({ text: `${cashMemo ? "Bill" : "Invoice"} Date: ${view.date}` });
   if (view.placeOfSupply) right.push({ text: `Place of Supply: ${view.placeOfSupply}` });
@@ -259,12 +271,15 @@ function partiesBlock(view: InvoiceView): InvoiceSheet["parties"] {
 /** Everything the boxed A4 layout prints, cell by cell. */
 export function buildInvoiceSheet(view: InvoiceView): InvoiceSheet {
   const columns = sheetColumns(view);
-  const units = new Set(view.lines.map((l) => l.unit.trim().toUpperCase()));
-  const showUnits = units.size > 1 || [...units].some((u) => u !== "" && !UNIT_HIDDEN.has(u));
-  const rows = view.lines.map((line, index) => ({
-    key: `${line.lineNo}`,
-    cells: columns.map((c) => cellValue(c.key, line, index, showUnits)),
-  }));
+  // Units print only when one of them is more than a count (KGS, LTR, BOX ...): then every line
+  // shows its unit. Dishes in PCS next to add-ons in NOS are all plain counts and print none.
+  const showUnits = view.lines.some((l) => !isCountUnit(l.unit));
+  let serial = 0;
+  const rows = view.lines.map((line) => {
+    // An add-on is part of the dish above it, so it takes no number of its own.
+    const number = line.kind === "addon" && serial > 0 ? null : ++serial;
+    return { key: `${line.lineNo}`, cells: columns.map((c) => cellValue(c.key, line, number, showUnits)) };
+  });
 
   const t = view.totals;
   const charges: Array<SheetCharge | null> = taxCharges(view);

@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { CheckCircle2, History, TriangleAlert } from "lucide-react";
 import { AdjustStockDialog } from "@/components/inventory/adjust-stock-dialog";
 import { OutletFilter } from "@/components/inventory/outlet-filter";
+import { ProductThumb } from "@/components/products/product-thumb";
 import { EmptyState } from "@/components/shared/empty-state";
 import { Pagination } from "@/components/shared/list-controls";
 import { PageHeader } from "@/components/shared/page-header";
@@ -56,7 +57,7 @@ export default async function StockLedgerPage({
   const [{ data: productRow }, { data: levelRow }] = await Promise.all([
     ctx.supabase
       .from("products")
-      .select("id, name, sku, unit_code, low_stock_threshold, track_inventory, is_active")
+      .select("id, name, sku, unit_code, low_stock_threshold, track_inventory, is_active, image_path")
       .eq("id", productId)
       .eq("business_id", ctx.business.id)
       .maybeSingle(),
@@ -76,6 +77,7 @@ export default async function StockLedgerPage({
     low_stock_threshold: number | null;
     track_inventory: boolean;
     is_active: boolean;
+    image_path: string | null;
   } | null;
   if (!product) notFound();
   const quantity = Number((levelRow as { quantity: number } | null)?.quantity ?? 0);
@@ -162,27 +164,30 @@ export default async function StockLedgerPage({
         }
       />
 
-      <div className="mb-4 grid gap-3 sm:grid-cols-3">
-        <div className="rounded-xl border bg-card p-4">
-          <p className="text-xs text-muted-foreground">Current stock</p>
-          <p className={cn("tabular mt-1 text-2xl font-semibold", quantity < 0 && "text-red-700")}>
-            {formatQty(quantity)} <span className="text-sm font-normal text-muted-foreground">{product.unit_code}</span>
-          </p>
-        </div>
-        <div className="rounded-xl border bg-card p-4">
-          <p className="text-xs text-muted-foreground">Low-stock limit</p>
-          <p className="tabular mt-1 text-2xl font-semibold">
-            {product.low_stock_threshold === null ? <span className="text-base font-normal text-muted-foreground">Not set</span> : formatQty(product.low_stock_threshold)}
-          </p>
-        </div>
-        <div className="rounded-xl border bg-card p-4">
-          <p className="text-xs text-muted-foreground">Status</p>
-          <div className="mt-2">
-            {product.track_inventory ? (
-              <StatusBadge label={STATUS_BADGE[status].label} tone={STATUS_BADGE[status].tone} />
-            ) : (
-              <StatusBadge label="Stock not tracked" tone="gray" />
-            )}
+      <div className="mb-4 flex flex-col gap-3 sm:flex-row">
+        {product.image_path ? <ProductThumb path={product.image_path} className="size-28 rounded-xl sm:size-[92px]" /> : null}
+        <div className="grid flex-1 gap-3 sm:grid-cols-3">
+          <div className="rounded-xl border bg-card p-4">
+            <p className="text-xs text-muted-foreground">Current stock</p>
+            <p className={cn("tabular mt-1 text-2xl font-semibold", quantity < 0 && "text-red-700")}>
+              {formatQty(quantity)} <span className="text-sm font-normal text-muted-foreground">{product.unit_code}</span>
+            </p>
+          </div>
+          <div className="rounded-xl border bg-card p-4">
+            <p className="text-xs text-muted-foreground">Low-stock limit</p>
+            <p className="tabular mt-1 text-2xl font-semibold">
+              {product.low_stock_threshold === null ? <span className="text-base font-normal text-muted-foreground">Not set</span> : formatQty(product.low_stock_threshold)}
+            </p>
+          </div>
+          <div className="rounded-xl border bg-card p-4">
+            <p className="text-xs text-muted-foreground">Status</p>
+            <div className="mt-2">
+              {product.track_inventory ? (
+                <StatusBadge label={STATUS_BADGE[status].label} tone={STATUS_BADGE[status].tone} />
+              ) : (
+                <StatusBadge label="Stock not tracked" tone="gray" />
+              )}
+            </div>
           </div>
         </div>
       </div>

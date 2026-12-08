@@ -31,14 +31,14 @@ export function NotificationsForm({
   const channels = [
     {
       key: "notify_email_enabled" as const,
-      title: "Email receipts",
-      description: "Email the bill as a PDF when the customer has an email address.",
+      title: "Email",
+      description: "Email the bill as a PDF when the customer has an email address, and send reports and alerts to your business email.",
       info: email,
     },
     {
       key: "notify_whatsapp_enabled" as const,
-      title: "WhatsApp receipts",
-      description: "Send the bill on WhatsApp to customers who have agreed to receive messages.",
+      title: "WhatsApp",
+      description: "Send bills, points and offers on WhatsApp to customers who have agreed to receive them, and reports and alerts to your business mobile.",
       info: whatsapp,
     },
   ];
@@ -74,7 +74,7 @@ export function NotificationsForm({
         ))}
       </ul>
       <p className="mt-3 text-xs text-muted-foreground">
-        Switching a channel off stops new receipts on it. You can still print every bill and share its link yourself.
+        Switching a channel off stops new messages on it (bills, night reports, alerts, offers and rewards). You can still print every bill and share its link yourself.
       </p>
       <FormFooter>
         <SubmitButton pending={pending} size="lg" disabled={pending || !dirty}>

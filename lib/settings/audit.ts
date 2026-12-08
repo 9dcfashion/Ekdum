@@ -5,8 +5,14 @@ export const AUDIT_GROUPS = [
   { value: "member", label: "Staff" },
   { value: "role", label: "Roles and permissions" },
   { value: "sale", label: "Sales" },
+  { value: "order", label: "Restaurant orders" },
+  { value: "day", label: "Day close" },
   { value: "purchase", label: "Purchases" },
-  { value: "stock", label: "Stock" },
+  { value: "stock", label: "Stock, transfers and wastage" },
+  { value: "menu", label: "Menu and recipes" },
+  { value: "campaign", label: "WhatsApp offers" },
+  { value: "customer", label: "Customers" },
+  { value: "loyalty", label: "Rewards" },
   { value: "series", label: "Invoice series" },
   { value: "device", label: "POS devices" },
   { value: "business", label: "Business" },
@@ -18,7 +24,8 @@ export function isAuditGroup(value: string): boolean {
   return AUDIT_GROUPS.some((g) => g.value === value);
 }
 
-const ACTION_LABELS: Record<string, string> = {
+/** Every action written by write_audit() in the migrations (audit.test.ts checks that none is missing). */
+export const ACTION_LABELS: Readonly<Record<string, string>> = {
   "business.created": "Business created",
   "member.joined": "Staff member joined",
   "member.deactivated": "Staff member deactivated",
@@ -35,12 +42,34 @@ const ACTION_LABELS: Record<string, string> = {
   "sale.place_of_supply_override": "Place of supply changed on a bill",
   "sale.offline_discount_over_limit": "Offline bill: discount above the role limit",
   "sale.offline_price_mismatch": "Offline bill: price differs from the catalogue",
+  "sale.photo_removed": "Photo removed from a bill",
+  "sale.public_link_revoked": "Bill link turned off",
+  "sale.public_link_restored": "Bill link turned back on",
+  "order.item_voided": "Item cancelled after the KOT",
+  "order.item_comped": "Free dish given or taken back",
+  "order.cancelled": "Order cancelled",
+  "order.merged": "Orders merged",
+  "order.rejected": "Guest order rejected",
+  "day.closed": "Day closed",
   "purchase.posted": "Purchase bill posted",
   "purchase.cancelled": "Purchase bill cancelled",
   "stock.adjusted": "Stock adjusted",
+  "stock.transfer_posted": "Stock moved between outlets",
+  "stock.transfer_cancelled": "Stock transfer cancelled",
+  "stock.wastage": "Wastage logged",
+  "menu.recipe_saved": "Recipe saved",
+  "campaign.sent": "WhatsApp offer sent",
+  "campaign.cancelled": "WhatsApp offer stopped",
+  "customer.marketing_opt_out": "Guest stopped offers by link",
+  "loyalty.programme_saved": "Rewards settings changed",
+  "loyalty.reward_added": "Reward added",
+  "loyalty.reward_changed": "Reward changed",
+  "loyalty.reward_removed": "Reward removed",
+  "loyalty.redeemed": "Reward given on an order",
+  "loyalty.points_adjusted": "Guest points adjusted",
 };
 
-const ENTITY_LABELS: Record<string, string> = {
+export const ENTITY_LABELS: Readonly<Record<string, string>> = {
   businesses: "Business",
   business_members: "Staff member",
   roles: "Role",
@@ -52,6 +81,17 @@ const ENTITY_LABELS: Record<string, string> = {
   stock_movements: "Stock",
   stock_levels: "Stock",
   products: "Product",
+  customers: "Customer",
+  orders: "Order",
+  order_items: "Order item",
+  kots: "KOT",
+  dining_tables: "Table",
+  kitchen_stations: "Kitchen station",
+  day_closes: "Day close",
+  stock_transfers: "Stock transfer",
+  campaigns: "WhatsApp offer",
+  loyalty_programs: "Rewards settings",
+  loyalty_rewards: "Reward",
 };
 
 function humanise(text: string): string {

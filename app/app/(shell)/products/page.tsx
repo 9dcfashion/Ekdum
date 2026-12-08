@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { FolderTree, Package, Plus, Upload, Zap } from "lucide-react";
+import { ProductThumb } from "@/components/products/product-thumb";
 import { EmptyState } from "@/components/shared/empty-state";
 import { FilterSelect, Pagination, SearchInput } from "@/components/shared/list-controls";
 import { MobileList, MobileListItem } from "@/components/shared/mobile-list";
@@ -16,7 +17,7 @@ import type { Product } from "@/lib/types/db";
 export const metadata = { title: "Products" };
 
 const COLUMNS =
-  "id, business_id, name, sku, barcode, category_id, hsn_code, unit_code, gst_rate, cess_rate, sale_price_paise, price_includes_tax, mrp_paise, track_inventory, low_stock_threshold, is_active, created_at, updated_at";
+  "id, business_id, name, sku, barcode, category_id, hsn_code, unit_code, gst_rate, cess_rate, sale_price_paise, price_includes_tax, mrp_paise, track_inventory, low_stock_threshold, is_active, image_path, created_at, updated_at";
 
 const STATUS_OPTIONS = [
   { value: "", label: "All statuses" },
@@ -236,6 +237,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
                 <MobileListItem
                   key={p.id}
                   href={`/app/products/${p.id}`}
+                  media={<ProductThumb path={p.image_path} className="size-12" />}
                   title={p.name}
                   subtitle={(p.category_id && categoryLabel.get(p.category_id)) || undefined}
                   value={formatINR(p.sale_price_paise)}
@@ -291,8 +293,9 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
                   return (
                     <TableRow key={p.id}>
                       <TableCell className="max-w-64 font-medium">
-                        <Link href={`/app/products/${p.id}`} className="block truncate hover:text-primary hover:underline">
-                          {p.name}
+                        <Link href={`/app/products/${p.id}`} className="flex items-center gap-2.5 hover:text-primary">
+                          <ProductThumb path={p.image_path} className="size-9" />
+                          <span className="min-w-0 truncate hover:underline">{p.name}</span>
                         </Link>
                       </TableCell>
                       <TableCell className="tabular text-muted-foreground">{p.sku ?? "-"}</TableCell>
