@@ -2,20 +2,26 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { SETTINGS_NAV, activeSettingsHref } from "@/lib/settings/nav";
+import { useShellData } from "@/components/app/topbar";
+import { activeSettingsHref, settingsNavItems, showRestaurantSettings } from "@/lib/settings/nav";
 import { cn } from "@/lib/utils";
 
 /** Settings sub-navigation: scrolling chips on phones, wrapping tabs from the sm breakpoint up. */
 export function SettingsNav() {
   const pathname = usePathname();
+  const shell = useShellData();
   const active = activeSettingsHref(pathname);
+  const items = settingsNavItems({
+    restaurant: showRestaurantSettings(shell?.businessType, shell?.outlets.map((o) => o.kind) ?? []),
+    activeHref: active,
+  });
 
   return (
     <div className="no-print mb-6">
       {/* Phones: one row of chips that scrolls sideways, so every section stays one tap away. */}
       <nav aria-label="Settings sections" className="-mx-4 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:hidden">
         <ul className="flex gap-2">
-          {SETTINGS_NAV.map((item) => {
+          {items.map((item) => {
             const isActive = item.href === active;
             return (
               <li key={item.href} className="shrink-0">
@@ -35,7 +41,7 @@ export function SettingsNav() {
         </ul>
       </nav>
       <nav aria-label="Settings sections" className="hidden flex-wrap gap-x-1 gap-y-0.5 border-b sm:flex">
-        {SETTINGS_NAV.map((item) => {
+        {items.map((item) => {
           const isActive = item.href === active;
           return (
             <Link

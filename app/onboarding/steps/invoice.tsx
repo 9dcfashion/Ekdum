@@ -12,13 +12,14 @@ import { useAction } from "@/lib/use-action";
 import { invoiceSettingsSchema, type InvoiceSettingsInput } from "@/lib/validation/onboarding";
 import { saveInvoiceSettingsAction } from "../actions";
 import type { WizardData } from "../wizard";
-import { StepFooter, applyFieldErrors, useGoToStep } from "./shared";
+import { StepFooter, applyFieldErrors, servesFood, useGoToStep } from "./shared";
 
 export function InvoiceStep({ data }: { data: WizardData }) {
   const b = data.business!;
   const goTo = useGoToStep();
   const { run, pending } = useAction();
   const seriesUsed = !!data.series && data.series.nextNumber > 1;
+  const food = servesFood(data);
   const form = useForm<InvoiceSettingsInput>({
     resolver: zodResolver(invoiceSettingsSchema),
     defaultValues: {
@@ -27,7 +28,7 @@ export function InvoiceStep({ data }: { data: WizardData }) {
       default_print_format: b.default_print_format,
       round_off_enabled: b.round_off_enabled,
       invoice_terms: b.invoice_terms ?? "",
-      invoice_footer: b.invoice_footer ?? "Thank you for shopping with us!",
+      invoice_footer: b.invoice_footer ?? (food ? "Thank you for dining with us!" : "Thank you for shopping with us!"),
       signatory_label: b.signatory_label || "Authorised Signatory",
     },
   });
@@ -98,7 +99,12 @@ export function InvoiceStep({ data }: { data: WizardData }) {
         </div>
 
         <Field label="Terms and conditions" htmlFor="invoice_terms" error={errors.invoice_terms?.message} className="sm:col-span-2" hint="Printed on A4 invoices. One per line.">
-          <Textarea id="invoice_terms" rows={3} placeholder={"Goods once sold will not be taken back.\nSubject to local jurisdiction."} {...form.register("invoice_terms")} />
+          <Textarea
+            id="invoice_terms"
+            rows={3}
+            placeholder={food ? "All prices include GST.\nSubject to local jurisdiction." : "Goods once sold will not be taken back.\nSubject to local jurisdiction."}
+            {...form.register("invoice_terms")}
+          />
         </Field>
         <Field label="Footer note" htmlFor="invoice_footer" error={errors.invoice_footer?.message} className="sm:col-span-2">
           <Input id="invoice_footer" {...form.register("invoice_footer")} />

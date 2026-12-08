@@ -9,10 +9,12 @@ export default async function BusinessProfilePage() {
   const b = ctx.business;
 
   return (
-    <SettingsSection title="Business profile" description="Your legal details. They are printed at the top of every bill.">
+    <SettingsSection title="Business profile" description="What you run, and the legal details printed at the top of every bill.">
       <BusinessForm
         key={`${b.gst_scheme}:${b.gstin ?? ""}`}
         business={{
+          business_type: b.business_type,
+          fssai_number: b.fssai_number,
           legal_name: b.legal_name,
           trade_name: b.trade_name,
           gst_scheme: b.gst_scheme,

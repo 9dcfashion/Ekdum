@@ -1,7 +1,7 @@
 import { ImageResponse } from "next/og";
 import { BRAND_COLORS, logoSvg } from "@/components/brand-paths";
 
-export const alt = "Sethly: business, made simple. GST billing, stock and daily sales for Indian shops, on any phone.";
+export const alt = "Sethly: business, made simple. GST billing, stock and daily sales for Indian shops and cafés, on any phone.";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -50,7 +50,7 @@ export default function OpengraphImage() {
           </div>
         </div>
         <div style={{ display: "flex", fontSize: 24, color: "rgba(255,255,255,0.7)" }}>
-          Billing, stock and purchases for Indian businesses. Free while in beta.
+          Billing, stock and orders for Indian shops and cafés. Free while in beta.
         </div>
       </div>
     ),

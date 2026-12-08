@@ -1,4 +1,7 @@
-/** Permission keys. Mirrors the `permissions` table seeded in the tenancy migration. */
+/**
+ * Permission keys. Mirrors the `permissions` table: seeded in the tenancy migration,
+ * plus the restaurant and guest keys added by `20261208000100_restaurant_core.sql`.
+ */
 export const PERMISSIONS = [
   "dashboard.view",
   "sales.create",
@@ -26,6 +29,17 @@ export const PERMISSIONS = [
   "reports.export",
   "staff.manage",
   "settings.manage",
+  // Restaurant (cafés and quick-service restaurants)
+  "orders.take",
+  "orders.void",
+  "kitchen.use",
+  "menu.manage",
+  "tables.manage",
+  "day.close",
+  // Guests
+  "guests.message",
+  "loyalty.manage",
+  "feedback.view",
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];

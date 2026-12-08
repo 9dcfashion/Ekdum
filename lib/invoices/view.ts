@@ -19,8 +19,37 @@ export interface InvoiceViewParty {
   state: string | null;
 }
 
+/**
+ * How a line prints. A restaurant bill posts every part of the order as an ordinary line
+ * (docs/RESTAURANTS.md §1): the dish ("Cappuccino (Large)"), each priced add-on as its own line
+ * ("+ Extra shot"), a free dish at ₹0 ("Masala Dosa (complimentary)") and the service charge
+ * ("Service charge (10%)"). The renderers draw each kind so the bill reads cleanly:
+ *
+ * - `item`: a normal line.
+ * - `addon`: an add-on of the line above it ("+ " in front). Not numbered on the A4 bill; one row on the slip.
+ * - `free`: priced at ₹0 (a complimentary dish, a free gift). Its amount prints as "Free".
+ * - `charge`: one service / packing / delivery charge. Printed as a charge, not as "1 x price".
+ */
+export type InvoiceLineKind = "item" | "addon" | "free" | "charge";
+
+/** What prints before the FSSAI licence number on every bill format. */
+export const FSSAI_LABEL = "FSSAI Lic. No.";
+/** The word printed instead of 0.00 for a line that costs nothing. */
+export const FREE_LABEL = "Free";
+
+const FSSAI_PATTERN = /^[0-9]{14}$/;
+const ADDON_PATTERN = /^\+\s/;
+const CHARGE_PATTERN = /^(service|packing|packaging|parcel|delivery|container) charges?\b/i;
+/** Count units: a bare number says the same thing ("2" = 2 pieces = 2 numbers). */
+const COUNT_UNITS = new Set(["PCS", "NOS"]);
+
 export interface InvoiceViewLine {
   lineNo: number;
+  /**
+   * How the line prints (see InvoiceLineKind). Optional only because a slip saved on a POS
+   * device before line kinds existed has none: treat a missing kind as "item".
+   */
+  kind?: InvoiceLineKind;
   description: string;
   /** Trimmed to the business's HSN digits. Empty on a cash memo. */
   hsn: string;
@@ -67,6 +96,18 @@ export interface InvoiceView {
   logoPath: string | null;
   /** The line under the shop name, e.g. "Wholesale Dealer in: Fancy Jewellery". */
   tagline: string | null;
+  /**
+   * "FSSAI Lic. No. 12345678901234": the outlet's own licence, else the business's. Null when
+   * neither has one. Printed on every format (FSSAI requires it on the bills of food businesses).
+   * Optional only because a slip saved on a POS device before it existed has none.
+   */
+  fssai?: string | null;
+  /**
+   * Issued by a restaurant outlet. The thermal slip is then compact: the order number and table
+   * (the bill's note) print large, counted items show no unit, and HSN/SAC and GST print once for
+   * the bill instead of under every dish when the whole bill shares them. Optional like `fssai`.
+   */
+  restaurant?: boolean;
 
   /** GST documents only (tax invoice, bill of supply). False for a cash memo. */
   showGstFields: boolean;
@@ -179,6 +220,54 @@ function printState(code: string | null | undefined, withCode: boolean): string 
 }
 
 /**
+ * The FSSAI licence number to print: the outlet's own, else the business's. Only a well-formed
+ * 14-digit number is ever printed (the database checks the same shape); a malformed outlet value
+ * falls back to the business number rather than printing something wrong.
+ */
+export function fssaiNumber(
+  outlet: { fssai_number?: string | null } | null | undefined,
+  business: { fssai_number?: string | null },
+): string | null {
+  for (const value of [outlet?.fssai_number, business.fssai_number]) {
+    const v = (value ?? "").trim();
+    if (FSSAI_PATTERN.test(v)) return v;
+  }
+  return null;
+}
+
+/** "FSSAI Lic. No. 12345678901234", or null when there is no number. */
+export function fssaiText(number: string | null): string | null {
+  return number ? `${FSSAI_LABEL} ${number}` : null;
+}
+
+/** Works out how a stored line prints (see InvoiceLineKind). */
+export function invoiceLineKind(item: {
+  description: string;
+  quantity: number | string;
+  unit_price_paise: number;
+}): InvoiceLineKind {
+  if (item.unit_price_paise === 0) return "free";
+  const description = item.description.trim();
+  if (ADDON_PATTERN.test(description)) return "addon";
+  if (CHARGE_PATTERN.test(description) && Number(item.quantity) === 1) return "charge";
+  return "item";
+}
+
+/** PCS and NOS are both plain counts: they need no unit after the number. */
+export function isCountUnit(unit: string | null | undefined): boolean {
+  const u = (unit ?? "").trim().toUpperCase();
+  return u === "" || COUNT_UNITS.has(u);
+}
+
+/**
+ * The heading of the HSN column: "HSN/SAC" when the bill has services (a restaurant outlet, or any
+ * code in chapter 99, the SAC codes), "HSN" otherwise. Renderers add "Code" where they have room.
+ */
+export function codeLabel(view: Pick<InvoiceView, "restaurant" | "lines">): "HSN" | "HSN/SAC" {
+  return view.restaurant || view.lines.some((l) => l.hsn.startsWith("99")) ? "HSN/SAC" : "HSN";
+}
+
+/**
  * The Rate and Disc. columns of the A4 bill are printed before GST, so that on every line
  * Qty x Rate - Disc. = Amount (the taxable value), and the Amount column adds up to the
  * "Total Taxable Amount", as on the shopkeeper's own bill.
@@ -269,6 +358,7 @@ export function buildInvoiceView(bundle: InvoiceBundle): InvoiceView {
     const pricing = preTaxPricing(item);
     return {
       lineNo: item.line_no,
+      kind: invoiceLineKind(item),
       description: item.description,
       hsn: showGstFields ? displayHsn(item.hsn_code, hsnDigits) : "",
       quantity: formatQty(item.quantity),
@@ -356,10 +446,14 @@ export function buildInvoiceView(bundle: InvoiceBundle): InvoiceView {
     brandColor: /^#[0-9A-Fa-f]{6}$/.test(business.brand_color ?? "") ? business.brand_color : "#191D3D",
     logoPath: clean(business.logo_path),
     tagline: clean(business.invoice_tagline),
+    // Not tied to the GST scheme: a café without GST registration still prints its FSSAI licence.
+    fssai: fssaiText(fssaiNumber(outlet, business)),
+    restaurant: outlet?.kind === "restaurant",
 
     showGstFields,
     showTax,
-    showHsn: showGstFields && lines.some((l) => l.hsn.length > 0),
+    // A code on a charge line alone (the service charge's SAC) is no reason for an HSN column of blanks.
+    showHsn: showGstFields && lines.some((l) => l.kind !== "charge" && l.hsn.length > 0),
     interState: invoice.is_inter_state,
     showCess,
     showDiscount: items.some((i) => i.discount_paise > 0),

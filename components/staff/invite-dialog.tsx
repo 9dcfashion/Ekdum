@@ -4,6 +4,7 @@ import { useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { UserPlus } from "lucide-react";
 import { useForm, useWatch } from "react-hook-form";
+import { useShellData } from "@/components/app/topbar";
 import { Field, NativeSelect } from "@/components/shared/field";
 import { SubmitButton } from "@/components/shared/submit-button";
 import { applyFieldErrors } from "@/components/settings/run-confirm";
@@ -26,7 +27,11 @@ export function InviteDialog({ roles, outlets }: { roles: RoleOption[]; outlets:
   const [open, setOpen] = useState(false);
   const [result, setResult] = useState<InviteLinkResult | null>(null);
   const { run, pending } = useAction();
-  const defaultRole = roles.find((r) => r.system_key === "cashier") ?? roles[0];
+  const shell = useShellData();
+  // Cafés mostly hire captains (they take orders at the tables); shops mostly hire cashiers.
+  const restaurant = shell?.outletKind === "restaurant" || shell?.businessType === "restaurant";
+  const defaultRole =
+    (restaurant ? roles.find((r) => r.system_key === "captain") : undefined) ?? roles.find((r) => r.system_key === "cashier") ?? roles[0];
   const defaults: StaffInviteInput = { full_name: "", email: "", role_id: defaultRole?.id ?? "", all_outlets: true, outlet_ids: [] };
   const form = useForm<StaffInviteInput>({ resolver: zodResolver(staffInviteSchema), defaultValues: defaults });
   const { errors } = form.formState;

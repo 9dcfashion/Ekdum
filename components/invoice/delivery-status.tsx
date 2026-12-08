@@ -30,6 +30,13 @@ interface InvoiceRow {
 
 const CHANNEL_LABEL = { email: "Email", whatsapp: "WhatsApp" } as const;
 
+/**
+ * Only receipt jobs are receipts. Other messages can point at a bill too (an "order ready" or a
+ * feedback message queued with the `message` template): they are not the bill being sent, and
+ * "Resend receipt" on them would resend the wrong thing.
+ */
+const RECEIPT_TEMPLATE = "invoice_receipt";
+
 /** Marks jobs whose worker never reported back. Kept out of the component so rendering stays pure. */
 function withStuckFlag(jobs: JobRow[]): Array<JobRow & { stuck: boolean }> {
   const now = Date.now();
@@ -66,6 +73,7 @@ export async function DeliveryStatus(props: { invoiceId: string }) {
       .from("notification_jobs")
       .select("id, channel, recipient, status, attempts, last_error, locked_at, next_attempt_at, sent_at, created_at")
       .eq("business_id", ctx.business.id)
+      .eq("template", RECEIPT_TEMPLATE)
       .eq("related_table", "sales_invoices")
       .eq("related_id", invoice.id)
       .order("created_at", { ascending: false })

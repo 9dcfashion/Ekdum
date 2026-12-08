@@ -82,6 +82,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
         // Remount after every save so the form never holds stale values.
         key={product.updated_at}
         productId={product.id}
+        businessId={ctx.business.id}
         defaults={{
           name: product.name,
           sku: product.sku ?? "",
@@ -98,6 +99,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
           track_inventory: product.track_inventory,
           low_stock_threshold: product.low_stock_threshold === null ? "" : String(Number(product.low_stock_threshold)),
           is_active: product.is_active,
+          image_path: product.image_path ?? "",
         }}
         categories={categoryOptions(categories)}
         units={unitOptions}

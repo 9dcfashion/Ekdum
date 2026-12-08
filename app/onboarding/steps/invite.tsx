@@ -14,7 +14,7 @@ import { useAction } from "@/lib/use-action";
 import { emailRequired } from "@/lib/validation/common";
 import { inviteStaffDuringOnboardingAction, skipStepAction } from "../actions";
 import type { WizardData } from "../wizard";
-import { StepFooter, useGoToStep } from "./shared";
+import { StepFooter, servesFood, useGoToStep } from "./shared";
 
 const schema = z.object({ email: emailRequired, full_name: z.string().trim().max(100), role_id: z.uuid("Select a role") });
 type Values = z.input<typeof schema>;
@@ -24,10 +24,14 @@ export function InviteStep({ data }: { data: WizardData }) {
   const invite = useAction();
   const next = useAction();
   const [sent, setSent] = useState<Array<{ email: string; acceptUrl: string; emailed: boolean }>>([]);
-  const cashier = data.roles.find((r) => r.system_key === "cashier");
+  const food = servesFood(data);
+  // A shop has no use for the café roles (Captain, Kitchen); a café's first hire is usually a captain.
+  const roles = food ? data.roles : data.roles.filter((r) => r.system_key !== "captain" && r.system_key !== "kitchen");
+  const defaultRole =
+    (food ? roles.find((r) => r.system_key === "captain") : undefined) ?? roles.find((r) => r.system_key === "cashier") ?? roles[0];
   const form = useForm<Values>({
     resolver: zodResolver(schema),
-    defaultValues: { email: "", full_name: "", role_id: cashier?.id ?? data.roles[0]?.id ?? "" },
+    defaultValues: { email: "", full_name: "", role_id: defaultRole?.id ?? "" },
   });
   const { errors } = form.formState;
 
@@ -56,7 +60,7 @@ export function InviteStep({ data }: { data: WizardData }) {
         </Field>
         <Field label="Role" htmlFor="role_id" error={errors.role_id?.message}>
           <NativeSelect id="role_id" {...form.register("role_id")}>
-            {data.roles.map((r) => (
+            {roles.map((r) => (
               <option key={r.id} value={r.id}>
                 {r.name}
               </option>
@@ -69,8 +73,10 @@ export function InviteStep({ data }: { data: WizardData }) {
       </form>
 
       <p className="mt-3 text-xs text-muted-foreground">
-        Cashiers can only bill and see their own sales. Managers run day-to-day operations. You can fine-tune roles and
-        outlet access later under Staff.
+        {food
+          ? "Captains take orders at the tables and send them to the kitchen. Cashiers bill at the counter and close the day. Kitchen staff see the kitchen screen. Managers run day-to-day operations. "
+          : "Cashiers can only bill and see their own sales. Managers run day-to-day operations. "}
+        You can fine-tune roles and outlet access later under Staff.
       </p>
 
       {pendingEmails.length > 0 ? (

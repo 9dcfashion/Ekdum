@@ -17,6 +17,7 @@ import { formatINR, formatQty } from "@/lib/money";
 import type { DashboardSummary } from "@/lib/reports/dashboard";
 import { PAYMENT_MODE_LABELS } from "@/lib/reports/definitions";
 import { parseFilters } from "@/lib/reports/filters";
+import { RestaurantHome } from "./restaurant-home";
 
 export const metadata = { title: "Home" };
 
@@ -58,6 +59,8 @@ async function loadChecklist(ctx: AppContext): Promise<ChecklistItem[]> {
 export default async function DashboardPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const ctx = await requirePage("dashboard.view");
   const sp = await searchParams;
+  // A restaurant outlet gets its own home screen; shops keep the dashboard below.
+  if (ctx.outlet?.kind === "restaurant") return <RestaurantHome ctx={ctx} sp={sp} />;
   const filters = parseFilters(sp, ctx.outlets.map((o) => o.id), "today");
 
   const [summaryResult, checklist] = await Promise.all([

@@ -1,4 +1,5 @@
 import type { Permission } from "@/lib/auth/permissions";
+import type { MovementType } from "@/lib/types/db";
 import type { ReportColumn, ReportRow } from "./format";
 
 /**
@@ -52,7 +53,12 @@ const MOVEMENT_LABELS = {
   adjustment: "Adjustment",
   sale_cancel: "Sale cancelled",
   purchase_cancel: "Purchase cancelled",
-} as const;
+  consumption: "Used in dishes",
+  consumption_reversal: "Used in dishes (reversed)",
+  wastage: "Wastage",
+  transfer_out: "Transfer out",
+  transfer_in: "Transfer in",
+} as const satisfies Record<MovementType, string>;
 
 const SHIPMENT_STATUS_LABELS = {
   booked: "Booked",

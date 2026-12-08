@@ -1,10 +1,11 @@
 /** Shared copy and link lists for the public marketing pages. */
 export const SITE_NAME = "Sethly";
-export const SITE_TITLE = "Sethly: run your whole shop from one panel";
+export const SITE_TITLE = "Sethly: run your shop or café from one panel";
 export const SITE_DESCRIPTION =
-  "Sethly puts your whole shop on one simple panel: GST billing, stock, purchases, staff, courier parcels and today's sales, on your phone, tablet or computer. Shopify, website orders and Google reviews are coming next. Made by Nine Agents.";
+  "Sethly runs your shop or café from one simple panel: GST billing, stock, purchases, staff and today's sales, plus counter and table orders, a kitchen screen, a QR menu and guest rewards for cafés and quick-service restaurants. On your phone, tablet or computer. Made by Nine Agents.";
 
 export const NAV_LINKS = [
+  { href: "/restaurants", label: "For cafés" },
   { href: "/#story", label: "How it works" },
   { href: "/#panel", label: "Features" },
   { href: "/#next", label: "Coming soon" },
@@ -20,4 +21,4 @@ export const LEGAL_LINKS = [
 ] as const;
 
 /** Paths listed in the sitemap. */
-export const PUBLIC_PATHS = ["/", "/about", "/privacy", "/terms", "/refund-policy", "/login", "/signup"] as const;
+export const PUBLIC_PATHS = ["/", "/restaurants", "/about", "/privacy", "/terms", "/refund-policy", "/login", "/signup"] as const;

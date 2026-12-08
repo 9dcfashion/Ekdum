@@ -1,7 +1,8 @@
 # Sethly · Architecture
 
 Phase 1 of Sethly: GST billing + POS, purchases, inventory, staff roles, receipts,
-shipments and an owner dashboard for Indian shops. Multi-tenant SaaS.
+shipments and an owner dashboard for Indian shops. Multi-tenant SaaS. Cafés and quick-service
+restaurants run on the same core (see "Restaurant module" below and `docs/RESTAURANTS.md`).
 
 ## Stack
 
@@ -24,16 +25,22 @@ A billing app must never show stale stock or sales, and nothing here benefits fr
 
 ```
 app/
-  (marketing)/            landing + legal pages (public)
-  (auth)/                 login, signup, forgot/reset password, accept-invite
+  (marketing)/            landing (/, /restaurants) + about + legal pages (public)
+  (auth)/                 login, signup (?type=restaurant|both), forgot/reset password, accept-invite
   auth/confirm/           landing route for Supabase email links
-  onboarding/             7-step setup wizard
+  onboarding/             7-step setup wizard (café flow ends with a menu step)
   app/                    everything behind sign-in (force-dynamic)
     (shell)/              pages with sidebar + top bar
       dashboard/ sales/ purchases/ products/ inventory/ customers/
-      vendors/ shipments/ reports/ staff/ settings/
+      vendors/ shipments/ reports/ staff/ settings/ transfers/
+      menu/ tables/ day-close/ guests/ feedback/ campaigns/ loyalty/ wastage/   restaurant
     pos/                  full-screen billing (no shell)
-  i/[token]/              public invoice page (no auth, noindex)
+    orders/               full-screen restaurant orders: board, order, KOT print, check, settle
+    kitchen/  pickup/     full-screen kitchen screen and pickup (token) TV screen
+  i/[token]/              public invoice page (no auth, noindex) + guest rating
+  m/[slug]/               public QR menu and guest ordering (?t=<table token>)
+  o/[token]/              public order status, pay by UPI link (noindex)
+  u/[token]/              public "stop offers" page (noindex)
   api/
     pos/sync/             offline sync endpoint
     jobs/notifications/   outbox processor (Bearer JOBS_SECRET)
@@ -54,6 +61,9 @@ lib/
   notifications/          outbox worker
   pdf/  invoices/         invoice templates and loaders
   offline/                Dexie schema, sync queue
+  restaurant/             restaurant foundation: bill.ts (order → invoice lines), realtime, queries, actions
+  orders/ settle/ kitchen/ menu/ tables/ public-menu/ public-order/ day-close/
+  guests/ feedback/ campaigns/ loyalty/ recipes/ transfers/ insights/   restaurant modules
   actions.ts              runAction(), ActionResult, DB error mapping
 supabase/
   migrations/             the schema, in order. Never edit the database by hand.
@@ -205,6 +215,27 @@ outlet, a customers cache, the device's series counter, parked bills and the pen
 invoice queue. Offline bills are computed with `lib/gst`, numbered from the device
 series, queued, printed, and later POSTed in batches to `/api/pos/sync`, which runs the
 same `postInvoice()`. `client_uuid` makes retries safe. Conflicts are shown, never dropped.
+
+## Restaurant module
+
+Cafés and quick-service restaurants are a **mode of an outlet** (`outlets.kind = 'restaurant'`); the shell
+shows restaurant navigation when the active outlet is one. The full contract (schema, RPCs, permissions,
+routes, build status and known gaps) is `docs/RESTAURANTS.md`.
+
+- **An order is not an invoice.** A running order lives in `orders` / `order_items` / `kots`: mutable,
+  shared by every device, written only through security-definer RPCs (signed-in users can only read the
+  tables), with prices always resolved on the server. When the guest pays, each split bill is turned into
+  invoice lines by `computeOrderBill()` (`lib/restaurant/bill.ts`) and posted through the same
+  `postInvoice(ctx, data, "pos_online")` as the POS, keyed by `order_bills.client_uuid` so retries return
+  the same invoice; `link_order_bill` then marks the order settled. GST, numbering, stock, receipts and
+  audit stay on one code path. Before payment the table gets a check marked "Not a tax invoice".
+- **Live screens.** Orders, kitchen and pickup screens follow Supabase Realtime on `orders`, `order_items`
+  and `kots` (filtered by outlet) with a polling fallback (`useOutletLive` in `lib/restaurant/realtime.ts`).
+  They need the network; the shop POS keeps billing offline as before.
+- **Public pages** (`/m`, `/o`, `/u`, rating on `/i`) call service-role-only functions through rate-limited
+  server actions with strict token checks, and never trust a price from the browser.
+- **Messages** (night report, low-rating alert, points, offers) are `message` jobs in the existing outbox
+  (`queue_message`, `lib/notifications/message.ts`) with guest consent re-checked at send time.
 
 ## Testing
 

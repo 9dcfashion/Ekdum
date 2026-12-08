@@ -3,31 +3,53 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
-import { NAV_GROUPS, NEW_BILL, allowedItems, canBill, isActivePath } from "./nav";
+import { NAV_GROUPS, allowedItems, isActivePath, primaryActionFor, type OutletKind } from "./nav";
 
-/** The big orange "New bill" button that sits above the menu. */
-export function NewBillButton({ permissions, compact = false, onNavigate }: { permissions: string[]; compact?: boolean; onNavigate?: () => void }) {
-  if (!canBill(permissions)) return null;
+/**
+ * The big orange button that sits above the menu: "New bill" on a shop,
+ * "New order" on a restaurant outlet.
+ */
+export function NewBillButton({
+  permissions,
+  outletKind = "shop",
+  compact = false,
+  onNavigate,
+}: {
+  permissions: string[];
+  outletKind?: OutletKind;
+  compact?: boolean;
+  onNavigate?: () => void;
+}) {
+  const action = primaryActionFor(permissions, outletKind);
+  if (!action) return null;
   return (
     <Link
-      href={NEW_BILL.href}
+      href={action.href}
       onClick={onNavigate}
-      aria-label={compact ? NEW_BILL.label : undefined}
+      aria-label={compact ? action.label : undefined}
       className={cn(
         "flex items-center justify-center gap-2 rounded-xl bg-saffron font-semibold text-navy shadow-sm transition-colors outline-none hover:bg-saffron/90 focus-visible:ring-3 focus-visible:ring-ring/50",
         compact ? "size-12" : "h-11 w-full text-[15px]",
       )}
     >
-      <NEW_BILL.icon className={compact ? "size-6" : "size-5"} aria-hidden />
-      {compact ? null : NEW_BILL.label}
+      <action.icon className={compact ? "size-6" : "size-5"} aria-hidden />
+      {compact ? null : action.label}
     </Link>
   );
 }
 
 /** Desktop sidebar links, grouped. Hiding a link is UX only; pages re-check permissions. */
-export function SidebarNav({ permissions, onNavigate }: { permissions: string[]; onNavigate?: () => void }) {
+export function SidebarNav({
+  permissions,
+  outletKind = "shop",
+  onNavigate,
+}: {
+  permissions: string[];
+  outletKind?: OutletKind;
+  onNavigate?: () => void;
+}) {
   const pathname = usePathname();
-  const items = allowedItems(permissions);
+  const items = allowedItems(permissions, outletKind);
 
   return (
     <nav aria-label="Main" className="flex flex-col gap-5">
@@ -66,9 +88,9 @@ export function SidebarNav({ permissions, onNavigate }: { permissions: string[];
 }
 
 /** Tablet rail: icon over a short label, one column. */
-export function RailNav({ permissions }: { permissions: string[] }) {
+export function RailNav({ permissions, outletKind = "shop" }: { permissions: string[]; outletKind?: OutletKind }) {
   const pathname = usePathname();
-  const items = allowedItems(permissions);
+  const items = allowedItems(permissions, outletKind);
 
   return (
     <nav aria-label="Main">
@@ -81,7 +103,7 @@ export function RailNav({ permissions }: { permissions: string[] }) {
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "group flex flex-col items-center gap-1 rounded-xl px-1 py-2 text-[11px] font-semibold transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+                  "group flex flex-col items-center gap-1 rounded-xl px-1 py-2 text-center text-[11px] leading-tight font-semibold transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
                   active ? "text-navy" : "text-muted-foreground hover:text-foreground",
                 )}
               >

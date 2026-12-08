@@ -2,12 +2,22 @@ import "server-only";
 import { createElement } from "react";
 import { render } from "@react-email/components";
 import { InvoiceEmail } from "@/emails/invoice";
+import { MessageEmail } from "@/emails/message";
 import { absoluteUrl } from "@/lib/env";
 import { loadInvoiceBundle } from "@/lib/invoices/load";
 import { renderInvoicePdf } from "@/lib/pdf/render";
 import { getEmailProvider, getWhatsAppProvider } from "@/lib/providers";
 import { createAdminClient, type AdminClient } from "@/lib/supabase/admin";
-import { deliverJob, runPool, safeErrorText, type DeliveryDeps, type DeliveryOutcome, type OutboxJob } from "./deliver";
+import {
+  deliverJob,
+  runPool,
+  safeErrorText,
+  type CustomerConsent,
+  type DeliveryDeps,
+  type DeliveryOutcome,
+  type MessageBusiness,
+  type OutboxJob,
+} from "./deliver";
 
 export interface ProcessSummary {
   claimed: number;
@@ -33,6 +43,41 @@ function buildDeps(admin: AdminClient): DeliveryDeps {
     },
     renderPdf: renderInvoicePdf,
     renderEmailHtml: (props) => render(createElement(InvoiceEmail, props)),
+    async loadMessageBusiness(businessId): Promise<MessageBusiness | null> {
+      const { data, error } = await admin
+        .from("businesses")
+        .select("legal_name, trade_name, email, brand_color, notify_email_enabled, notify_whatsapp_enabled")
+        .eq("id", businessId)
+        .maybeSingle<{
+          legal_name: string;
+          trade_name: string | null;
+          email: string | null;
+          brand_color: string | null;
+          notify_email_enabled: boolean;
+          notify_whatsapp_enabled: boolean;
+        }>();
+      if (error) throw new Error(`Could not load the business: ${error.message}`);
+      if (!data) return null;
+      return {
+        name: data.trade_name?.trim() || data.legal_name.trim(),
+        email: data.email,
+        brand_color: data.brand_color,
+        notify_email_enabled: data.notify_email_enabled,
+        notify_whatsapp_enabled: data.notify_whatsapp_enabled,
+      };
+    },
+    async loadCustomerConsent(customerId, businessId): Promise<CustomerConsent | null> {
+      const { data, error } = await admin
+        .from("customers")
+        .select("whatsapp_opt_in, marketing_opt_in")
+        .eq("id", customerId)
+        .eq("business_id", businessId)
+        .maybeSingle<{ whatsapp_opt_in: boolean; marketing_opt_in: boolean }>();
+      if (error) throw new Error(`Could not check the guest's consent: ${error.message}`);
+      if (!data) return null;
+      return { whatsapp_opt_in: data.whatsapp_opt_in === true, marketing_opt_in: data.marketing_opt_in === true };
+    },
+    renderMessageEmailHtml: (props) => render(createElement(MessageEmail, props)),
     email: getEmailProvider(),
     whatsapp: getWhatsAppProvider(),
     absoluteUrl,
@@ -57,7 +102,7 @@ async function complete(admin: AdminClient, job: OutboxJob, outcome: DeliveryOut
 
 /**
  * Claims due jobs from the notification outbox and sends them.
- * Called right after a bill is posted (via `after()`), by the
+ * Called right after a bill is posted or a message is queued (via `after()`), by the
  * /api/jobs/notifications route, and every minute by pg_cron for retries.
  *
  * Logs job id, channel and outcome only: never recipients, tokens or keys.

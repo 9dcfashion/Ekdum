@@ -87,7 +87,7 @@ export function ReviewsMock({ className }: { className?: string }) {
   return (
     <Preview
       className={className}
-      label="a Google review with five stars shown inside Sethly with a reply box, and a note that happy customers were asked for a review on WhatsApp."
+      label="a Google review with five stars shown inside Sethly with a reply box, and a note that three new reviews arrived since yesterday."
     >
       <div className="flex items-center gap-3">
         <p className="text-3xl leading-none font-extrabold">4.8</p>
@@ -112,7 +112,7 @@ export function ReviewsMock({ className }: { className?: string }) {
         </div>
       </div>
       <p className="mt-2.5 flex items-center gap-1.5 text-[11px] text-muted-foreground">
-        <MessageCircle className="size-3.5 text-[#0b7f76]" aria-hidden /> 14 happy customers asked on WhatsApp this week
+        <MessageCircle className="size-3.5 text-[#0b7f76]" aria-hidden /> 3 new reviews since yesterday
       </p>
     </Preview>
   );
@@ -227,8 +227,8 @@ export function ScanMock({ className }: { className?: string }) {
 const JOURNEY: Array<{ title: string; body: string; live: string[]; soon: string[] }> = [
   {
     title: "An order comes in",
-    body: "From the counter today. From Shopify and your website next.",
-    live: ["Counter"],
+    body: "From the counter today, and in cafés from captains and the table QR. From Shopify and your website next.",
+    live: ["Counter", "Café table QR"],
     soon: ["Shopify", "Website"],
   },
   {
@@ -245,9 +245,9 @@ const JOURNEY: Array<{ title: string; body: string; live: string[]; soon: string
   },
   {
     title: "The customer comes back",
-    body: "The bill reaches them on WhatsApp. A review request will follow.",
-    live: ["WhatsApp bill"],
-    soon: ["Google review"],
+    body: "The bill reaches them on WhatsApp. Cafés already ask every guest for feedback; replying to Google reviews comes next.",
+    live: ["WhatsApp bill", "Café feedback"],
+    soon: ["Review replies"],
   },
 ];
 

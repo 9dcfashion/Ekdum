@@ -1,5 +1,14 @@
 import "server-only";
-import type { SendResult, WhatsAppInvoiceMessage, WhatsAppProvider } from "./types";
+import {
+  META_TEMPLATE_ENV_PATTERN,
+  type SendResult,
+  type WhatsAppInvoiceMessage,
+  type WhatsAppProvider,
+  type WhatsAppTextMessage,
+} from "./types";
+
+/** Shown on the delivery status when the Meta provider has no approved template for a message. */
+export const NO_META_TEMPLATE = "No approved WhatsApp template is set up for this message";
 
 /** Default in development: prints the WhatsApp message to the server console. */
 export class ConsoleMockWhatsAppProvider implements WhatsAppProvider {
@@ -21,6 +30,29 @@ export class ConsoleMockWhatsAppProvider implements WhatsAppProvider {
     );
     return { ok: true, messageId: `mock-wa-${Date.now()}` };
   }
+
+  async sendMessage(m: WhatsAppTextMessage): Promise<SendResult> {
+    console.info(
+      [
+        "",
+        "┌─ [mock whatsapp] ──────────────────────────────────────",
+        `│ To:       ${m.to}`,
+        m.metaTemplate ? `│ Template: ${m.metaTemplate.name_env} (used by the Meta provider)` : null,
+        "│",
+        ...m.text.split("\n").map((line) => `│ ${line}`),
+        "└────────────────────────────────────────────────────────",
+        "",
+      ]
+        .filter((line) => line !== null)
+        .join("\n"),
+    );
+    return { ok: true, messageId: `mock-wa-${Date.now()}` };
+  }
+}
+
+/** Meta rejects template parameters that contain new lines, tabs or more than four spaces in a row. */
+export function metaTemplateParam(text: string): string {
+  return text.replace(/\s+/g, " ").trim() || "-";
 }
 
 // Graph API version. Meta retires versions on a schedule; override with META_GRAPH_VERSION when needed.
@@ -32,6 +64,10 @@ const GRAPH_VERSION = process.env.META_GRAPH_VERSION || "v23.0";
  *   body    → {{1}} customer name, {{2}} business name, {{3}} invoice number, {{4}} amount
  *   button  → URL button whose dynamic suffix is the public invoice token
  * The template must be created and approved in WhatsApp Manager first; see docs/RUNBOOK.md.
+ *
+ * Other messages (sendMessage) also need an approved template each: the payload names the environment
+ * variable holding its name (META_WA_<NAME>_TEMPLATE_NAME) and the body parameters. Free-form text is
+ * only allowed by Meta inside a 24-hour window after the guest writes first, so it is never used.
  */
 export class MetaWhatsAppProvider implements WhatsAppProvider {
   readonly name = "meta";
@@ -75,7 +111,34 @@ export class MetaWhatsAppProvider implements WhatsAppProvider {
         ],
       },
     };
+    return this.post(body);
+  }
 
+  async sendMessage(m: WhatsAppTextMessage): Promise<SendResult> {
+    const ref = m.metaTemplate;
+    const templateName =
+      ref && META_TEMPLATE_ENV_PATTERN.test(ref.name_env) ? process.env[ref.name_env]?.trim() : undefined;
+    if (!ref || !templateName) return { ok: false, error: NO_META_TEMPLATE, permanent: true };
+    const to = m.to.replace(/\D/g, "");
+    if (to.length < 10) return { ok: false, error: "Not a valid WhatsApp number", permanent: true };
+
+    const params = ref.params.map(metaTemplateParam);
+    return this.post({
+      messaging_product: "whatsapp",
+      recipient_type: "individual",
+      to,
+      type: "template",
+      template: {
+        name: templateName,
+        language: { code: this.language },
+        ...(params.length > 0
+          ? { components: [{ type: "body", parameters: params.map((text) => ({ type: "text", text })) }] }
+          : {}),
+      },
+    });
+  }
+
+  private async post(body: unknown): Promise<SendResult> {
     try {
       const response = await fetch(`https://graph.facebook.com/${GRAPH_VERSION}/${this.phoneNumberId}/messages`, {
         method: "POST",
@@ -91,8 +154,11 @@ export class MetaWhatsAppProvider implements WhatsAppProvider {
         const code = json.error?.code;
         // Never log the access token; the Graph error message does not contain it.
         const message = json.error?.message ?? `WhatsApp API returned ${response.status}`;
-        // 131026 undeliverable, 131047 re-engagement, 132xxx template problems, 100 bad parameter, 131056 pair rate limit (retryable).
-        const permanent = code !== undefined && (code === 100 || code === 131026 || (code >= 132000 && code < 133000));
+        // 131026 undeliverable, 131047 re-engagement, 131050 guest stopped marketing messages,
+        // 132xxx template problems, 100 bad parameter, 131056 pair rate limit (retryable).
+        const permanent =
+          code !== undefined &&
+          (code === 100 || code === 131026 || code === 131050 || (code >= 132000 && code < 133000));
         return { ok: false, error: `${message}${code ? ` (code ${code})` : ""}`, permanent };
       }
       return { ok: true, messageId: json.messages?.[0]?.id };
@@ -134,7 +200,11 @@ interface EvolutionErrorBody {
 }
 
 /** Maps an Evolution API error response to a short message, and whether a retry could help. */
-function describeEvolutionError(status: number, json: EvolutionErrorBody): { error: string; permanent: boolean } {
+function describeEvolutionError(
+  status: number,
+  json: EvolutionErrorBody,
+  tooLarge: string,
+): { error: string; permanent: boolean } {
   const detail = json.response?.message ?? json.message ?? json.error;
   const items = Array.isArray(detail) ? detail : [detail];
   // Sending to a number without WhatsApp: 400 with [{ exists: false, number, jid }].
@@ -147,7 +217,7 @@ function describeEvolutionError(status: number, json: EvolutionErrorBody): { err
   if (status === 404) {
     return { error: "Evolution instance not found (check EVOLUTION_INSTANCE)", permanent: false };
   }
-  if (status === 413) return { error: "The invoice PDF is too large to send on WhatsApp", permanent: true };
+  if (status === 413) return { error: tooLarge, permanent: true };
   const text = items
     .map((d) => (typeof d === "string" ? d : d === undefined ? "" : JSON.stringify(d)))
     .filter(Boolean)
@@ -160,7 +230,8 @@ function describeEvolutionError(status: number, json: EvolutionErrorBody): { err
  * Evolution API: a self-hosted WhatsApp gateway (github.com/evolution-foundation/evolution-api).
  * Sends from an ordinary WhatsApp number linked to an Evolution instance, so no Meta account or
  * approved template is needed. The invoice PDF is uploaded with the message (the gateway cannot
- * fetch localhost links), captioned with the receipt text. See docs/RUNBOOK.md §5.5.
+ * fetch localhost links), captioned with the receipt text. Other messages go out as plain text.
+ * See docs/RUNBOOK.md §5.5.
  */
 export class EvolutionWhatsAppProvider implements WhatsAppProvider {
   readonly name = "evolution";
@@ -185,16 +256,28 @@ export class EvolutionWhatsAppProvider implements WhatsAppProvider {
       caption: evolutionCaption(m),
       media: m.pdf.toString("base64"),
     };
+    return this.post("sendMedia", body, 30_000, "The invoice PDF is too large to send on WhatsApp");
+  }
 
+  /** POST /message/sendText/{instance} with { number, text } (Evolution API v2). */
+  async sendMessage(m: WhatsAppTextMessage): Promise<SendResult> {
+    const number = m.to.replace(/\D/g, "");
+    if (number.length < 10) return { ok: false, error: "Not a valid WhatsApp number", permanent: true };
+    const text = m.text.trim();
+    if (!text) return { ok: false, error: "The message has no text", permanent: true };
+    return this.post("sendText", { number, text }, 15_000, "This message is too long to send on WhatsApp");
+  }
+
+  private async post(action: string, body: unknown, timeoutMs: number, tooLarge: string): Promise<SendResult> {
     try {
-      const response = await fetch(`${this.baseUrl}/message/sendMedia/${encodeURIComponent(this.instance)}`, {
+      const response = await fetch(`${this.baseUrl}/message/${action}/${encodeURIComponent(this.instance)}`, {
         method: "POST",
         headers: { apikey: this.apiKey, "Content-Type": "application/json" },
         body: JSON.stringify(body),
-        signal: AbortSignal.timeout(30_000),
+        signal: AbortSignal.timeout(timeoutMs),
       });
       const json = (await response.json().catch(() => ({}))) as EvolutionErrorBody & { key?: { id?: string } };
-      if (!response.ok) return { ok: false, ...describeEvolutionError(response.status, json) };
+      if (!response.ok) return { ok: false, ...describeEvolutionError(response.status, json, tooLarge) };
       return { ok: true, messageId: json.key?.id };
     } catch (error) {
       return { ok: false, error: error instanceof Error ? error.message : "WhatsApp send failed" };

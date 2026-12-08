@@ -1,9 +1,28 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { ThermalReceipt } from "@/components/invoice/thermal-receipt";
 import { COMPOSITION_DECLARATION } from "@/lib/gst/config";
-import { fixtureBundle, fixtureItem, referenceBundle, type FixtureOptions } from "./fixtures";
+import {
+  FIXTURE_BUSINESS_FSSAI,
+  FIXTURE_OUTLET_FSSAI,
+  fixtureBundle,
+  fixtureItem,
+  referenceBundle,
+  restaurantBundle,
+  type FixtureOptions,
+} from "./fixtures";
 import { buildInvoiceSheet, displayPhone, sheetColumns, splitWords, upiIdLines } from "./sheet";
 import { isPublicTokenShape, isUuid } from "./token";
-import { buildInvoiceView, preTaxPricing } from "./view";
+import {
+  buildInvoiceView,
+  codeLabel,
+  fssaiNumber,
+  invoiceLineKind,
+  isCountUnit,
+  preTaxPricing,
+  type InvoiceView,
+} from "./view";
 
 describe("buildInvoiceView", () => {
   it("builds an intra-state tax invoice with CGST and SGST", () => {
@@ -362,12 +381,15 @@ describe("A4 sheet: the shopkeeper's boxed bill", () => {
     expect(preTaxPricing({ ...base, quantity: 3, unit_price_paise: 3933, taxable_paise: 10000 })).toEqual({ ratePaise: 3333, discountPaise: 0 });
   });
 
-  it("shows units in the Qty column only when they differ or are not PCS/NOS", () => {
+  it("shows units in the Qty column only when one of them is more than a count (PCS/NOS)", () => {
     expect(sheetOf().rows[0].cells[3]).toBe("2");
-    const mixed = sheetOf({ items: [fixtureItem(1, "intra"), fixtureItem(2, "intra", { unit_code: "NOS" })] });
-    expect(mixed.rows.map((r) => r.cells[3])).toEqual(["2 PCS", "2 NOS"]);
+    // Pieces next to numbers are both plain counts (a café's dishes next to its add-ons).
+    const counts = sheetOf({ items: [fixtureItem(1, "intra"), fixtureItem(2, "intra", { unit_code: "NOS" })] });
+    expect(counts.rows.map((r) => r.cells[3])).toEqual(["2", "2"]);
     const kilos = sheetOf({ items: [fixtureItem(1, "intra", { unit_code: "KGS", quantity: 1.5 })] });
     expect(kilos.rows[0].cells[3]).toBe("1.5 KGS");
+    const boxes = sheetOf({ items: [fixtureItem(1, "intra"), fixtureItem(2, "intra", { unit_code: "BOX" })] });
+    expect(boxes.rows.map((r) => r.cells[3])).toEqual(["2 PCS", "2 BOX"]);
   });
 
   it("prints a bill of supply with HSN and GSTIN but no tax rows, and the declaration as the last term", () => {
@@ -450,6 +472,202 @@ describe("A4 sheet: the shopkeeper's boxed bill", () => {
     expect(displayPhone("022 2345 6789")).toBe("022 2345 6789");
     expect(upiIdLines("shop@ybl")).toEqual(["shop@ybl"]);
     expect(upiIdLines("dcfashion@okhdfcbank")).toEqual(["dcfashion", "@okhdfcbank"]);
+  });
+});
+
+describe("FSSAI licence number", () => {
+  const FSSAI = `FSSAI Lic. No. ${FIXTURE_BUSINESS_FSSAI}`;
+  const OUTLET_FSSAI = `FSSAI Lic. No. ${FIXTURE_OUTLET_FSSAI}`;
+
+  it("prints the outlet's own licence over the business's", () => {
+    const view = buildInvoiceView(
+      fixtureBundle({ business: { fssai_number: FIXTURE_BUSINESS_FSSAI }, outlet: { fssai_number: FIXTURE_OUTLET_FSSAI } }),
+    );
+    expect(view.fssai).toBe(OUTLET_FSSAI);
+  });
+
+  it("falls back to the business licence, also with no outlet", () => {
+    expect(buildInvoiceView(fixtureBundle({ business: { fssai_number: FIXTURE_BUSINESS_FSSAI } })).fssai).toBe(FSSAI);
+    expect(buildInvoiceView(fixtureBundle({ business: { fssai_number: FIXTURE_BUSINESS_FSSAI }, outlet: null })).fssai).toBe(FSSAI);
+  });
+
+  it("prints nothing when neither has one, or when the snapshot predates the column", () => {
+    expect(buildInvoiceView(fixtureBundle()).fssai).toBeNull();
+    const old = fixtureBundle();
+    delete old.business.fssai_number;
+    delete old.outlet?.fssai_number;
+    delete old.outlet?.kind;
+    const view = buildInvoiceView(old);
+    expect(view.fssai).toBeNull();
+    expect(view.restaurant).toBe(false);
+    expect(buildInvoiceSheet(view).parties.some((p) => p.right?.text.includes("FSSAI"))).toBe(false);
+  });
+
+  it("never prints a malformed number", () => {
+    expect(fssaiNumber({ fssai_number: "1234" }, { fssai_number: ` ${FIXTURE_BUSINESS_FSSAI} ` })).toBe(FIXTURE_BUSINESS_FSSAI);
+    expect(fssaiNumber({ fssai_number: "1152199800012A" }, { fssai_number: "  " })).toBeNull();
+    expect(fssaiNumber(null, { fssai_number: null })).toBeNull();
+  });
+
+  it("puts it right under the GSTIN on the A4 bill, and first on a cash memo", () => {
+    const tax = sheetOf({ business: { fssai_number: FIXTURE_BUSINESS_FSSAI } });
+    expect(tax.parties.map((p) => p.right?.text ?? null).slice(0, 3)).toEqual([
+      "GSTIN : 27AAPFU0939F1ZV",
+      FSSAI,
+      "Invoice No: A/2627/00042",
+    ]);
+    expect(tax.parties[1].right).toEqual({ text: FSSAI, accent: true });
+
+    // FSSAI has nothing to do with GST: an unregistered food stall still prints it.
+    const memo = sheetOf({ documentType: "cash_memo", business: { fssai_number: FIXTURE_BUSINESS_FSSAI, upi_id: null } });
+    expect(memo.parties.map((p) => p.right?.text ?? null).slice(0, 3)).toEqual([FSSAI, "Bill No: A/2627/00042", "Bill Date: 12/11/2026"]);
+    expect(JSON.stringify(memo)).not.toMatch(/GSTIN/);
+  });
+});
+
+describe("restaurant lines", () => {
+  const cafe = (options: Parameters<typeof restaurantBundle>[0] = {}) => buildInvoiceView(restaurantBundle(options));
+
+  it("tells dishes, add-ons, free dishes and the service charge apart", () => {
+    const view = cafe();
+    expect(view.restaurant).toBe(true);
+    expect(view.fssai).toBe(`FSSAI Lic. No. ${FIXTURE_BUSINESS_FSSAI}`);
+    expect(view.lines.map((l) => [l.kind, l.description])).toEqual([
+      ["item", "Cappuccino (Large)"],
+      ["addon", "+ Extra shot"],
+      ["free", "Masala Dosa (complimentary)"],
+      ["item", "Veg Sandwich"],
+      ["charge", "Service charge (10%)"],
+    ]);
+    const free = view.lines[2];
+    expect(free).toMatchObject({ unitPricePaise: 0, taxablePaise: 0, totalPaise: 0 });
+    const charge = view.lines[4];
+    expect(charge).toMatchObject({ quantity: "1", priceIncludesTax: false, gstRate: "5%", hsn: "9963" });
+    // The lines add up to the bill.
+    expect(view.lines.reduce((sum, l) => sum + l.totalPaise, 0) + view.totals.roundOffPaise).toBe(view.totals.totalPaise);
+  });
+
+  it("works out the kind from the stored line", () => {
+    const kind = (description: string, quantity: number | string = 1, unit_price_paise = 5000) =>
+      invoiceLineKind({ description, quantity, unit_price_paise });
+    expect(kind("Service charge (12.5%)")).toBe("charge");
+    expect(kind("Packing charges")).toBe("charge");
+    expect(kind("delivery charge")).toBe("charge");
+    // More than one of a "charge" is something sold, not a charge.
+    expect(kind("Service charge (10%)", 2)).toBe("item");
+    expect(kind("Servicecharge")).toBe("item");
+    expect(kind("+ Cheese")).toBe("addon");
+    expect(kind("+Cheese")).toBe("item");
+    expect(kind("Gift wrap", 1, 0)).toBe("free");
+    expect(kind("Rice 5kg")).toBe("item");
+    expect(isCountUnit("NOS")).toBe(true);
+    expect(isCountUnit(" pcs ")).toBe(true);
+    expect(isCountUnit("KGS")).toBe(false);
+  });
+
+  it("labels the code column HSN/SAC for services and leaves shop bills alone", () => {
+    expect(codeLabel(cafe())).toBe("HSN/SAC");
+    expect(codeLabel(buildInvoiceView(fixtureBundle()))).toBe("HSN");
+    // A shop that bills a service (SAC codes are chapter 99).
+    expect(codeLabel(buildInvoiceView(fixtureBundle({ items: [fixtureItem(1, "intra", { hsn_code: "998714" })] })))).toBe("HSN/SAC");
+  });
+
+  it("prints the café bill cleanly on the A4 sheet", () => {
+    const sheet = buildInvoiceSheet(cafe());
+    expect(sheet.columns.map((c) => c.label)).toEqual(["Sr.No", "Description", "HSN/SAC", "Qty", "Rate", "Amount"]);
+    const cells = sheet.rows.map((r) => r.cells);
+    // The add-on takes no number of its own; the free dish says "Free" once; no units on counted items.
+    expect(cells.map((c) => c[0])).toEqual(["1", "", "2", "3", "4"]);
+    expect(cells.map((c) => c[2])).toEqual(["9963", "9963", "9963", "9963", "9963"]);
+    expect(cells.map((c) => c[3])).toEqual(["2", "2", "1", "1", "1"]);
+    expect(cells[2].slice(4)).toEqual(["-", "Free"]);
+    expect(cells[1][1]).toBe("+ Extra shot");
+    expect(cells[4][1]).toBe("Service charge (10%)");
+    expect(JSON.stringify(sheet)).not.toMatch(/NOS|PCS/);
+    expect(sheet.note).toBe("Note: Order #41 · Table 7");
+    expect(sheet.parties.map((p) => p.right?.text ?? null)).toContain(`FSSAI Lic. No. ${FIXTURE_BUSINESS_FSSAI}`);
+    // One rate on the whole bill: the three tax rows of the shop's sheet, no GST % column.
+    expect(sheet.charges.slice(0, 3).map((c) => c?.label)).toEqual(["Add SGST", "Add CGST", "Add IGST"]);
+  });
+
+  it("drops the HSN column when only the service charge carries a code", () => {
+    const view = buildInvoiceView(
+      fixtureBundle({
+        items: [
+          fixtureItem(1, "intra", { hsn_code: null }),
+          fixtureItem(2, "intra", { description: "Service charge (10%)", quantity: 1, hsn_code: "996331" }),
+        ],
+      }),
+    );
+    expect(view.showHsn).toBe(false);
+    expect(sheetColumns(view).map((c) => c.key)).toEqual(["sr", "description", "qty", "rate", "amount"]);
+  });
+
+  it("adds a Disc. column for an order discount and still prints Free for the free dish", () => {
+    const sheet = buildInvoiceSheet(cafe({ discount: { kind: "percent", percent: 10 } }));
+    expect(sheet.columns.map((c) => c.key)).toEqual(["sr", "description", "hsn", "qty", "rate", "discount", "amount"]);
+    const free = sheet.rows[2].cells;
+    expect(free.slice(4)).toEqual(["-", "", "Free"]);
+    expect(sheet.columns.reduce((sum, c) => sum + c.width, 0)).toBeCloseTo(100, 6);
+  });
+
+  it("keeps the FSSAI licence on a composition café's bill of supply", () => {
+    const view = cafe({ documentType: "bill_of_supply" });
+    expect(view.fssai).toBe(`FSSAI Lic. No. ${FIXTURE_BUSINESS_FSSAI}`);
+    expect(view.showTax).toBe(false);
+    expect(view.lines.map((l) => l.kind)).toEqual(["item", "addon", "free", "item", "charge"]);
+    expect(buildInvoiceSheet(view).rows[2].cells.slice(-2)).toEqual(["-", "Free"]);
+  });
+});
+
+/** The slip as the print page renders it. */
+const slip = (view: InvoiceView) =>
+  renderToStaticMarkup(createElement(ThermalReceipt, { view, logoSrc: null, upiQr: null, cashier: null }));
+/** The slip's text, tags dropped and spaces squeezed. */
+const slipText = (view: InvoiceView) => slip(view).replace(/<[^>]+>/g, "\n").replace(/[ \t]+/g, " ").replace(/\n+/g, "\n");
+
+describe("thermal slip", () => {
+  it("prints a café bill compactly, with the FSSAI licence and the order note", () => {
+    const view = buildInvoiceView(restaurantBundle());
+    const html = slip(view);
+    const text = slipText(view);
+    expect(html).toContain(`<p class="thermal-bold">FSSAI Lic. No. ${FIXTURE_BUSINESS_FSSAI}</p>`);
+    expect(html).toContain('<p class="thermal-center thermal-note">Order #41 · Table 7</p>');
+    expect(text).toContain("Cappuccino (Large)\n 2 x 180.00\n360.00");
+    expect(text).toContain(" + Extra shot 2 x 30.00\n60.00");
+    expect(text).toContain("Masala Dosa (complimentary)\n 1\nFree");
+    expect(text).toMatch(/Service charge \(10%\)\n57\.00\n 54\.29 \+ GST 5%/);
+    // HSN/SAC and GST once for the bill, not under every dish; no units on counted items.
+    expect(text).toContain("HSN/SAC: 9963");
+    expect(text).not.toMatch(/HSN 9963|NOS|PCS|\| GST 5%|x 0\.00/);
+    expect(text).toContain("GST summary");
+  });
+
+  it("prints a counter (takeaway) bill with no service charge", () => {
+    const view = buildInvoiceView(restaurantBundle({ serviceChargePercent: 0, invoice: { notes: "Order #7 · Takeaway" } }));
+    const text = slipText(view);
+    expect(text).toContain("Order #7 · Takeaway");
+    expect(text).not.toContain("Service charge");
+  });
+
+  it("keeps the shop slip as it was, with the note under the bill number", () => {
+    const view = buildInvoiceView(fixtureBundle({ invoice: { notes: "Deliver to the back gate" } }));
+    const text = slipText(view);
+    expect(text).toContain("Note: Deliver to the back gate");
+    expect(text).toContain("Basmati Rice 5kg pack 1\n 2 PCS x 590.00\n1,180.00\n HSN 1006 | GST 18%");
+    expect(text).not.toContain("FSSAI");
+  });
+
+  it("prints a shop's FSSAI licence too, and a slip saved before line kinds existed", () => {
+    const view = buildInvoiceView(fixtureBundle({ business: { fssai_number: FIXTURE_BUSINESS_FSSAI } }));
+    expect(slipText(view)).toContain(`FSSAI Lic. No. ${FIXTURE_BUSINESS_FSSAI}`);
+
+    // A view kept on a POS device from before: no kinds, no FSSAI, no restaurant flag.
+    const stored = JSON.parse(JSON.stringify(buildInvoiceView(fixtureBundle()))) as InvoiceView;
+    delete stored.fssai;
+    delete stored.restaurant;
+    for (const line of stored.lines) delete line.kind;
+    expect(slipText(stored)).toContain("Basmati Rice 5kg pack 2\n 2 PCS x 590.00\n1,180.00");
   });
 });
 

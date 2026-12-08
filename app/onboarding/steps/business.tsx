@@ -3,12 +3,14 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CheckCircle2 } from "lucide-react";
 import { useForm, useWatch } from "react-hook-form";
+import { toast } from "sonner";
+import { BusinessTypeFieldset, FssaiField, RestaurantGstNote, tradeNameLabel } from "@/components/settings/business-form";
 import { Field } from "@/components/shared/field";
 import { StateSelect } from "@/components/shared/state-select";
 import { Input } from "@/components/ui/input";
 import { stateName, validateGstin } from "@/lib/gst";
 import { useAction } from "@/lib/use-action";
-import { businessDetailsSchema, type BusinessDetailsInput } from "@/lib/validation/onboarding";
+import { businessDetailsSchema, runsRestaurant, type BusinessDetailsInput } from "@/lib/validation/onboarding";
 import { saveBusinessDetailsAction } from "../actions";
 import type { WizardData } from "../wizard";
 import { StepFooter, applyFieldErrors, useGoToStep } from "./shared";
@@ -26,6 +28,7 @@ export function BusinessStep({ data }: { data: WizardData }) {
   const form = useForm<BusinessDetailsInput>({
     resolver: zodResolver(businessDetailsSchema),
     defaultValues: {
+      business_type: b?.business_type ?? data.presetType ?? "retail",
       legal_name: b?.legal_name ?? "",
       trade_name: b?.trade_name ?? "",
       gst_scheme: b?.gst_scheme ?? "regular",
@@ -38,9 +41,12 @@ export function BusinessStep({ data }: { data: WizardData }) {
       pincode: b?.pincode ?? "",
       phone: b?.phone ?? "",
       email: b?.email ?? data.userEmail,
+      fssai_number: b?.fssai_number ?? "",
     },
   });
   const { errors } = form.formState;
+  const businessType = useWatch({ control: form.control, name: "business_type" });
+  const food = runsRestaurant(businessType);
   const scheme = useWatch({ control: form.control, name: "gst_scheme" });
   const gstin = useWatch({ control: form.control, name: "gstin" });
   const registered = scheme !== "unregistered";
@@ -60,17 +66,27 @@ export function BusinessStep({ data }: { data: WizardData }) {
     <form
       noValidate
       onSubmit={form.handleSubmit((values) =>
-        run(() => saveBusinessDetailsAction(values, data.createNew), {
-          onSuccess: () => goTo(2),
+        // A shop does not see the FSSAI field, so nothing is sent for it.
+        run(() => saveBusinessDetailsAction(runsRestaurant(values.business_type) ? values : { ...values, fssai_number: undefined }, data.createNew), {
+          onSuccess: (result) => {
+            if (result.warning) toast.warning(result.warning);
+            goTo(2);
+          },
           onError: (_e, fieldErrors) => applyFieldErrors(form.setError, fieldErrors),
         }),
       )}
     >
       <div className="grid gap-5 sm:grid-cols-2">
+        <BusinessTypeFieldset field={form.register("business_type")} hint="You can change this later in Settings." />
         <Field label="Legal name" htmlFor="legal_name" required error={errors.legal_name?.message} hint="As on your GST certificate or PAN.">
           <Input id="legal_name" autoFocus aria-invalid={!!errors.legal_name} {...form.register("legal_name")} />
         </Field>
-        <Field label="Shop / trade name" htmlFor="trade_name" error={errors.trade_name?.message} hint="The name customers know you by.">
+        <Field
+          label={tradeNameLabel(businessType)}
+          htmlFor="trade_name"
+          error={errors.trade_name?.message}
+          hint={food ? "The name guests know you by." : "The name customers know you by."}
+        >
           <Input id="trade_name" {...form.register("trade_name")} />
         </Field>
 
@@ -90,6 +106,7 @@ export function BusinessStep({ data }: { data: WizardData }) {
               </label>
             ))}
           </div>
+          {food && scheme === "regular" ? <RestaurantGstNote /> : null}
         </fieldset>
 
         {registered ? (
@@ -150,6 +167,7 @@ export function BusinessStep({ data }: { data: WizardData }) {
         <Field label="Business email" htmlFor="email" error={errors.email?.message}>
           <Input id="email" type="email" autoComplete="email" {...form.register("email")} />
         </Field>
+        {food ? <FssaiField field={form.register("fssai_number")} error={errors.fssai_number?.message} /> : null}
       </div>
       <StepFooter step={1} pending={pending} />
     </form>

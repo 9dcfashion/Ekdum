@@ -24,6 +24,8 @@ export interface CatalogProduct {
   track_inventory: boolean;
   /** Stock at the active outlet. Null when unknown (no permission, or not tracked). */
   stock: number | null;
+  /** Product photo path. Optional: offline catalogs saved before photos existed do not have it. */
+  image_path?: string | null;
 }
 
 /** A discount typed by the cashier, as an amount or a percentage. */

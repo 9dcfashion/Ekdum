@@ -203,7 +203,7 @@ export function ImportWizard({
           <ul className="mt-4 grid gap-1 text-xs text-muted-foreground">
             <li>
               <span className="font-medium text-foreground">sku</span>: a row whose SKU already exists updates that
-              product. Other rows add a new product.
+              product. Other rows add a new product. A blank SKU or barcode is created automatically.
             </li>
             <li>
               <span className="font-medium text-foreground">gst_rate</span>: one of{" "}

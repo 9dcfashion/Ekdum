@@ -12,6 +12,7 @@ import { sortByName, tileList } from "@/lib/pos/quick-bill";
 import { filterQuickItems } from "@/lib/pos/quick-items";
 import { resolveScan, type CatalogIndex } from "@/lib/pos/search";
 import type { CartIssue, CartState, CatalogProduct, PosContext, PosSettings, QuickItem } from "@/lib/pos/types";
+import { productImageUrl } from "@/lib/storage";
 import { cn } from "@/lib/utils";
 import { useCameraScanSupported, useStoredValue, writeStored } from "./use-quick-bill";
 
@@ -37,6 +38,7 @@ function ProductTile({
 }) {
   const out = stock !== null && stock <= 0;
   const low = stock !== null && stock > 0 && stock <= LOW_STOCK;
+  const photo = productImageUrl(product.image_path);
   return (
     <button
       type="button"
@@ -47,8 +49,20 @@ function ProductTile({
         out && "bg-muted/50",
       )}
     >
-      <span className={cn("line-clamp-2 pr-8 text-[0.95rem] leading-snug font-medium [overflow-wrap:anywhere]", out && "text-muted-foreground")}>
-        {product.name}
+      <span className="flex min-w-0 flex-col gap-1.5">
+        {photo ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={photo}
+            alt=""
+            loading="lazy"
+            decoding="async"
+            className={cn("aspect-[4/3] w-full rounded-lg bg-muted object-cover", out && "opacity-60")}
+          />
+        ) : null}
+        <span className={cn("line-clamp-2 text-[0.95rem] leading-snug font-medium [overflow-wrap:anywhere]", !photo && "pr-8", out && "text-muted-foreground")}>
+          {product.name}
+        </span>
       </span>
       <span className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
         <span className="tabular text-base font-semibold">

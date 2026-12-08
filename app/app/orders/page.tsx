@@ -1,0 +1,71 @@
+import { OrdersBoard } from "@/components/orders/orders-board";
+import { requirePage, type AppContext } from "@/lib/auth/context";
+import { loadWaitingOrders } from "@/lib/orders/queries";
+import { loadActiveOrders, loadTables } from "@/lib/restaurant/queries";
+
+export const metadata = { title: "Orders" };
+
+/**
+ * Order id → dishes guests added from the table QR to a running order that are still
+ * waiting for staff to press Send ("Staff accept each order" mode). Guest dishes are
+ * the only ones saved without a staff member (created_by is null). A badge only: an
+ * error just leaves it out.
+ */
+async function loadGuestUnsent(ctx: AppContext, outletId: string): Promise<Record<string, number>> {
+  const { data, error } = await ctx.supabase
+    .from("order_items")
+    .select("order_id")
+    .eq("business_id", ctx.business.id)
+    .eq("outlet_id", outletId)
+    .eq("status", "new")
+    .is("created_by", null)
+    .limit(1000);
+  if (error) return {};
+  const counts: Record<string, number> = {};
+  for (const row of (data ?? []) as Array<{ order_id: string }>) counts[row.order_id] = (counts[row.order_id] ?? 0) + 1;
+  return counts;
+}
+
+/** The orders board of the active outlet (the layout checks it is a restaurant). */
+export default async function OrdersPage() {
+  const ctx = await requirePage("orders.take");
+  const outlet = ctx.outlet;
+  if (!outlet || outlet.kind !== "restaurant") return null;
+
+  const [orders, floor, guestUnsent] = await Promise.all([
+    loadActiveOrders(ctx, outlet.id),
+    loadTables(ctx, outlet.id),
+    loadGuestUnsent(ctx, outlet.id),
+  ]);
+  const waiting = await loadWaitingOrders(
+    ctx,
+    orders.filter((o) => o.status === "pending").map((o) => o.id),
+  );
+  // Dishes of an order waiting to be accepted are on no bill yet (the running total says ₹0):
+  // show what the guest will pay instead, on its card and on its table.
+  const expected = (id: string, total: number) => waiting.totals[id] ?? total;
+  const boardOrders = orders.map((o) => (o.status === "pending" ? { ...o, total_paise: expected(o.id, o.total_paise) } : o));
+  const boardFloor = {
+    ...floor,
+    tables: floor.tables.map((t) =>
+      t.order?.status === "pending" ? { ...t, order: { ...t.order, total_paise: expected(t.order.id, t.order.total_paise) } } : t,
+    ),
+  };
+
+  return (
+    <OrdersBoard
+      outlet={{
+        id: outlet.id,
+        name: outlet.name,
+        service_mode: outlet.service_mode,
+        kot_print_enabled: outlet.kot_print_enabled,
+        kds_alert_minutes: outlet.kds_alert_minutes,
+      }}
+      orders={boardOrders}
+      floor={boardFloor}
+      waitingItems={waiting.items}
+      guestUnsent={guestUnsent}
+      can={{ settle: ctx.can("sales.create"), manageTables: ctx.can("tables.manage") }}
+    />
+  );
+}

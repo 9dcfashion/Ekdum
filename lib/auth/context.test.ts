@@ -1,0 +1,125 @@
+import { describe, expect, it } from "vitest";
+import { allowedItems, bottomTabsFor, canBill, outletKindOf, primaryActionFor } from "@/components/app/nav";
+import { homePathFor } from "./context";
+import { PERMISSIONS, can, type Permission } from "./permissions";
+
+/** The permissions of the seeded system roles (see seed_system_roles). */
+const ROLES: Record<string, Permission[]> = {
+  owner: [...PERMISSIONS],
+  manager: PERMISSIONS.filter((p) => p !== "staff.manage" && p !== "settings.manage"),
+  cashier: [
+    "sales.create",
+    "sales.view_own",
+    "products.view",
+    "customers.view",
+    "customers.manage",
+    "shipments.create",
+    "shipments.view",
+    "inventory.view",
+    "orders.take",
+    "kitchen.use",
+    "day.close",
+  ],
+  dispatch: ["shipments.view", "shipments.create", "shipments.update", "sales.view_all"],
+  captain: ["orders.take", "products.view", "customers.view", "customers.manage"],
+  kitchen: ["kitchen.use", "products.view"],
+};
+
+function ctxFor(role: string, kind: "shop" | "restaurant" | null) {
+  const perms = new Set<string>(ROLES[role]);
+  return { can: (p: Permission | readonly Permission[]) => can(perms, p), outlet: kind ? { kind } : null };
+}
+
+const hrefs = (items: Array<{ href: string }>) => items.map((i) => i.href);
+
+describe("permissions", () => {
+  it("has the 35 keys of the permissions table, with no duplicates", () => {
+    expect(PERMISSIONS).toHaveLength(35);
+    expect(new Set(PERMISSIONS).size).toBe(PERMISSIONS.length);
+    for (const key of ["orders.take", "orders.void", "kitchen.use", "menu.manage", "tables.manage", "day.close", "guests.message", "loyalty.manage", "feedback.view"]) {
+      expect(PERMISSIONS).toContain(key);
+    }
+  });
+});
+
+describe("homePathFor", () => {
+  it("keeps the shop chain on a shop outlet", () => {
+    expect(homePathFor(ctxFor("owner", "shop"))).toBe("/app/dashboard");
+    expect(homePathFor(ctxFor("cashier", "shop"))).toBe("/app/pos");
+    expect(homePathFor(ctxFor("dispatch", "shop"))).toBe("/app/shipments");
+    expect(homePathFor(ctxFor("captain", "shop"))).toBe("/app/products");
+    expect(homePathFor(ctxFor("cashier", null))).toBe("/app/pos");
+  });
+
+  it("sends restaurant staff to orders or the kitchen", () => {
+    expect(homePathFor(ctxFor("owner", "restaurant"))).toBe("/app/dashboard");
+    expect(homePathFor(ctxFor("cashier", "restaurant"))).toBe("/app/orders");
+    expect(homePathFor(ctxFor("captain", "restaurant"))).toBe("/app/orders");
+    expect(homePathFor(ctxFor("kitchen", "restaurant"))).toBe("/app/kitchen");
+    // Shipments are not in the restaurant navigation, so Dispatch starts on Sales there.
+    expect(homePathFor(ctxFor("dispatch", "restaurant"))).toBe("/app/sales");
+    // May bill but not take orders: the shop POS, as before.
+    expect(homePathFor({ can: (p) => can(new Set(["sales.create"]), p), outlet: { kind: "restaurant" } })).toBe("/app/pos");
+  });
+
+  it("lands every role on a page its navigation shows", () => {
+    for (const role of Object.keys(ROLES)) {
+      for (const kind of ["shop", "restaurant"] as const) {
+        const home = homePathFor(ctxFor(role, kind));
+        const reachable = [...hrefs(allowedItems(ROLES[role], kind)), primaryActionFor(ROLES[role], kind)?.href];
+        expect(reachable, `${role} on a ${kind}`).toContain(home);
+      }
+    }
+  });
+
+  it("falls back to no-access", () => {
+    const none = { can: () => false, outlet: { kind: "restaurant" as const } };
+    expect(homePathFor(none)).toBe("/app/no-access");
+  });
+});
+
+describe("shell navigation", () => {
+  it("treats anything but a restaurant as a shop", () => {
+    expect(outletKindOf("restaurant")).toBe("restaurant");
+    expect(outletKindOf("shop")).toBe("shop");
+    expect(outletKindOf(undefined)).toBe("shop");
+    expect(outletKindOf(null)).toBe("shop");
+  });
+
+  it("shows restaurant sections only on a restaurant outlet", () => {
+    const shop = hrefs(allowedItems(ROLES.owner, "shop"));
+    const restaurant = hrefs(allowedItems(ROLES.owner, "restaurant"));
+    for (const href of ["/app/orders", "/app/kitchen", "/app/day-close", "/app/menu", "/app/tables", "/app/guests", "/app/feedback", "/app/campaigns", "/app/loyalty"]) {
+      expect(shop).not.toContain(href);
+      expect(restaurant).toContain(href);
+    }
+    expect(shop).toContain("/app/transfers");
+    expect(restaurant).toContain("/app/transfers");
+    expect(shop).toContain("/app/shipments");
+    expect(restaurant).not.toContain("/app/shipments");
+    // The default stays the shop navigation.
+    expect(hrefs(allowedItems(ROLES.owner))).toEqual(shop);
+  });
+
+  it("still filters by permission", () => {
+    expect(hrefs(allowedItems(ROLES.kitchen, "restaurant"))).toEqual(["/app/kitchen", "/app/menu", "/app/products"]);
+    expect(hrefs(allowedItems(ROLES.captain, "restaurant"))).toEqual(["/app/orders", "/app/menu", "/app/products", "/app/guests", "/app/customers"]);
+  });
+
+  it("puts New order in the middle on a restaurant outlet and New bill on a shop", () => {
+    expect(primaryActionFor(ROLES.cashier, "restaurant")?.href).toBe("/app/orders/new");
+    expect(primaryActionFor(ROLES.cashier, "shop")?.href).toBe("/app/pos");
+    expect(primaryActionFor(ROLES.cashier)?.label).toBe("New bill");
+    // Can bill but not take orders: still gets the bill button at a restaurant.
+    expect(primaryActionFor(["sales.create"], "restaurant")?.href).toBe("/app/pos");
+    expect(primaryActionFor(ROLES.kitchen, "restaurant")).toBeNull();
+    expect(canBill(ROLES.captain, "restaurant")).toBe(true);
+    expect(canBill(ROLES.captain, "shop")).toBe(false);
+  });
+
+  it("prefers orders, kitchen and menu in the restaurant bottom bar", () => {
+    expect(hrefs(bottomTabsFor(ROLES.owner, "restaurant", 3))).toEqual(["/app/orders", "/app/kitchen", "/app/menu"]);
+    expect(hrefs(bottomTabsFor(ROLES.kitchen, "restaurant", 4))).toEqual(["/app/kitchen", "/app/menu"]);
+    expect(hrefs(bottomTabsFor(ROLES.owner, "shop", 3))).toEqual(["/app/dashboard", "/app/sales", "/app/inventory"]);
+  });
+});

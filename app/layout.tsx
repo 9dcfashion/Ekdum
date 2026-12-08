@@ -13,7 +13,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(env.appUrl),
   title: { default: "Sethly: simple billing and stock for Indian businesses", template: "%s · Sethly" },
   description:
-    "Sethly is the simple way to run your shop: GST bills, stock, purchases, staff and daily sales on your phone, tablet or computer.",
+    "Sethly is the simple way to run your shop or café: GST bills, table and counter orders, kitchen screen, stock, staff and daily sales on your phone, tablet or computer.",
   applicationName: "Sethly",
   manifest: "/manifest.webmanifest",
   appleWebApp: { capable: true, title: "Sethly", statusBarStyle: "default" },

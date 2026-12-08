@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { beforeAll, describe, expect, it } from "vitest";
 import {
   addMember,
@@ -6,9 +7,11 @@ import {
   asUser,
   createBusiness,
   createDb,
+  createDish,
   createProduct,
   createUser,
   expectError,
+  makeRestaurant,
   type Db,
   type TestBusiness,
 } from "./harness";
@@ -20,6 +23,8 @@ let A: TestBusiness, B: TestBusiness;
 let outletA2: string;
 let productA: string, productB: string;
 let invoiceByCashier1: string, invoiceByCashier2: string, invoiceOutlet2: string, invoiceB: string;
+let dishB: string, orderB: string;
+let rewardB: string, recipeItemB: string;
 
 beforeAll(async () => {
   db = await createDb();
@@ -69,14 +74,106 @@ beforeAll(async () => {
   invoiceByCashier2 = await post(A, cashier2, A.outletId, productA);
   invoiceOutlet2 = await post(A, cashier2, outletA2, productA);
   invoiceB = await post(B, ownerB, B.outletId, productB);
+
+  // Business B also runs a café, so every restaurant table holds rows of B.
+  await makeRestaurant(db, B);
+  const stationB = await asUser(db, ownerB, async (s) => {
+    const station = await s.one<{ id: string }>(
+      `insert into public.kitchen_stations (business_id, name) values ($1, 'Barista') returning id`, [B.id]);
+    const group = await s.one<{ id: string }>(
+      `insert into public.modifier_groups (business_id, name, max_select) values ($1, 'Milk', 1) returning id`, [B.id]);
+    await s.query(`insert into public.modifiers (business_id, group_id, name, price_paise) values ($1, $2, 'Oat milk', 4000)`,
+      [B.id, group.id]);
+    const area = await s.one<{ id: string }>(
+      `insert into public.dining_areas (business_id, outlet_id, name) values ($1, $2, 'Patio') returning id`, [B.id, B.outletId]);
+    await s.query(`insert into public.dining_tables (business_id, outlet_id, area_id, name) values ($1, $2, $3, 'P1')`,
+      [B.id, B.outletId, area.id]);
+    return station.id;
+  });
+  dishB = await createDish(db, B, { name: "B Latte", station_id: stationB });
+  await asUser(db, ownerB, (s) =>
+    s.query(
+      `insert into public.product_modifier_groups (product_id, group_id, business_id)
+       select $1, g.id, g.business_id from public.modifier_groups g where g.business_id = $2`,
+      [dishB, B.id],
+    ),
+  );
+  orderB = await asUser(db, ownerB, async (s) => {
+    const order = await s.rpc<{ id: string }>("open_order", {
+      p: JSON.stringify({ client_uuid: randomUUID(), outlet_id: B.outletId, order_type: "takeaway", channel: "counter" }),
+    });
+    await s.rpc("add_order_items", { p_order_id: order.id, p_items: JSON.stringify([{ product_id: dishB, quantity: 1 }]) });
+    await s.rpc("send_kot", { p_order_id: order.id });
+    await s.rpc("ensure_order_bill", { p_order_id: order.id, p_bill_no: 1 });
+    return order.id;
+  });
+
+  // One row of B in every café table of wave 2, seeded directly as the database owner
+  // (each module's own test file covers its functions).
+  const one = async (sql: string, params: unknown[]) => {
+    const id = (await db.query<{ id: string }>(sql, params)).rows[0]?.id;
+    if (!id) throw new Error(`Seeding returned no row: ${sql}`);
+    return id;
+  };
+  const kioskB = await one(`insert into public.outlets (business_id, name, state_code) values ($1, 'B Kiosk', '27') returning id`, [B.id]);
+  const guestB = await one(`insert into public.customers (business_id, name, phone) values ($1, 'B Guest', '+919811111111') returning id`, [B.id]);
+  await db.query(
+    `insert into public.day_closes (business_id, outlet_id, close_date, expected_cash_paise, counted_cash_paise, difference_paise, summary)
+     values ($1, $2, public.ist_today(), 0, 0, 0, '{}')`,
+    [B.id, B.outletId],
+  );
+  await db.query(
+    `insert into public.guest_feedback (business_id, outlet_id, invoice_id, customer_id, rating, first_rating) values ($1, $2, $3, $4, 5, 5)`,
+    [B.id, B.outletId, invoiceB, guestB],
+  );
+  const campaignB = await one(
+    `insert into public.campaigns (business_id, name, segment, message, client_uuid) values ($1, 'B Offer', 'all', 'Hi {name}', $2) returning id`,
+    [B.id, randomUUID()],
+  );
+  await db.query(`insert into public.campaign_recipients (campaign_id, business_id, customer_id, phone) values ($1, $2, $3, '+919811111111')`, [
+    campaignB,
+    B.id,
+    guestB,
+  ]);
+  await db.query(`insert into public.loyalty_programs (business_id, enabled) values ($1, true)`, [B.id]);
+  rewardB = await one(`insert into public.loyalty_rewards (business_id, name, points, product_id) values ($1, 'Latte', 100, $2) returning id`, [
+    B.id,
+    dishB,
+  ]);
+  await db.query(`insert into public.loyalty_ledger (business_id, customer_id, delta, kind, note) values ($1, $2, 50, 'adjust', 'Welcome')`, [
+    B.id,
+    guestB,
+  ]);
+  recipeItemB = await one(
+    `insert into public.recipe_items (business_id, product_id, ingredient_id, quantity, unit_code)
+     select $1, $2, p.id, 1, p.unit_code from public.products p where p.id = $3 returning id`,
+    [B.id, dishB, productB],
+  );
+  const transferB = await one(
+    `insert into public.stock_transfers (business_id, transfer_no, from_outlet_id, to_outlet_id, from_outlet_name, to_outlet_name, client_uuid)
+     values ($1, 1, $2, $3, 'B Stores', 'B Kiosk', $4) returning id`,
+    [B.id, B.outletId, kioskB, randomUUID()],
+  );
+  await db.query(
+    `insert into public.stock_transfer_items (transfer_id, business_id, line_no, product_id, product_name, quantity, unit_code)
+     select $1, $2, 1, p.id, p.name, 1, p.unit_code from public.products p where p.id = $3`,
+    [transferB, B.id, productB],
+  );
 });
 
 describe("tenant isolation: business A cannot read or write business B", () => {
+  const restaurantTables = [
+    "kitchen_stations", "modifier_groups", "modifiers", "product_modifier_groups", "dining_areas", "dining_tables",
+    "orders", "order_items", "kots", "order_bills",
+    "day_closes", "guest_feedback", "campaigns", "campaign_recipients", "loyalty_programs", "loyalty_rewards",
+    "loyalty_ledger", "recipe_items", "stock_transfers", "stock_transfer_items",
+  ];
   const tables = [
     "businesses", "outlets", "roles", "business_members", "products", "product_costs", "customers", "vendors",
     "stock_levels", "stock_movements", "sales_invoices", "sales_invoice_items", "sales_payments",
     "invoice_series", "audit_log", "purchase_bills", "shipments", "notification_jobs", "courier_partners",
     "credit_notes", "invitations", "pos_devices", "product_categories",
+    ...restaurantTables,
   ];
 
   it("owner A sees no rows of business B in any table", async () => {
@@ -88,6 +185,13 @@ describe("tenant isolation: business A cannot read or write business B", () => {
       }
       // …and child tables without a business_id of their own.
       expect(await s.query(`select 1 from public.role_permissions where role_id = $1`, [B.roles.owner])).toHaveLength(0);
+    });
+    // B's owner does see B's restaurant rows (that part of the check is not vacuous).
+    await asUser(db, ownerB, async (s) => {
+      for (const table of restaurantTables) {
+        const rows = await s.query(`select 1 from public.${table} where business_id = $1`, [B.id]);
+        expect(rows.length, table).toBeGreaterThan(0);
+      }
     });
   });
 
@@ -119,11 +223,20 @@ describe("tenant isolation: business A cannot read or write business B", () => {
       ),
       /row-level security/,
     );
+    await expectError(
+      asUser(db, ownerA, (s) =>
+        s.query(`insert into public.loyalty_rewards (business_id, name, points, product_id) values ($1, 'Injected', 1, $2)`, [B.id, dishB]),
+      ),
+      /row-level security/,
+    );
     await asUser(db, ownerA, async (s) => {
       // Updates and deletes silently match zero rows.
       expect(await s.query(`update public.products set name = 'Hacked' where id = $1 returning id`, [productB])).toHaveLength(0);
       expect(await s.query(`update public.businesses set legal_name = 'Hacked' where id = $1 returning id`, [B.id])).toHaveLength(0);
       expect(await s.query(`delete from public.products where id = $1 returning id`, [productB])).toHaveLength(0);
+      expect(await s.query(`update public.loyalty_programs set points_per_100 = 1000 where business_id = $1 returning business_id`, [B.id])).toHaveLength(0);
+      expect(await s.query(`update public.loyalty_rewards set points = 1 where id = $1 returning id`, [rewardB])).toHaveLength(0);
+      expect(await s.query(`delete from public.recipe_items where id = $1 returning id`, [recipeItemB])).toHaveLength(0);
     });
     const check = await db.query<{ name: string }>(`select name from public.products where id = $1`, [productB]);
     expect(check.rows[0].name).toBe("B Shirt");
@@ -156,6 +269,22 @@ describe("tenant isolation: business A cannot read or write business B", () => {
       asUser(db, ownerA, (s) => s.rpc("set_invoice_public_link", { p_invoice_id: invoiceB, p_enabled: false })),
       /owner/i,
     );
+    await expectError(
+      asUser(db, ownerA, (s) =>
+        s.rpc("open_order", {
+          p: JSON.stringify({ client_uuid: randomUUID(), outlet_id: B.outletId, order_type: "takeaway", channel: "counter" }),
+        }),
+      ),
+      /not allowed/i,
+    );
+    await expectError(
+      asUser(db, ownerA, (s) =>
+        s.rpc("add_order_items", { p_order_id: orderB, p_items: JSON.stringify([{ product_id: dishB, quantity: 1 }]) }),
+      ),
+      /not allowed/i,
+    );
+    await expectError(asUser(db, ownerA, (s) => s.rpc("cancel_order", { p_order_id: orderB, p_reason: "malicious" })), /not allowed/i);
+    await expectError(asUser(db, ownerA, (s) => s.rpc("set_sold_out", { p_product_ids: [dishB], p_sold_out: true })), /not allowed/i);
   });
 
   it("the server refuses to post a bill for an actor from another business", async () => {
@@ -185,10 +314,18 @@ describe("tenant isolation: business A cannot read or write business B", () => {
       /permission denied/,
     );
     await expectError(asUser(db, ownerA, (s) => s.rpc("check_rate_limit", { p_key: "x", p_limit: 1, p_window_seconds: 60 })), /permission denied/);
+    await expectError(
+      asUser(db, ownerA, (s) => s.rpc("next_restaurant_number", { p_outlet_id: A.outletId, p_kind: "order" })),
+      /permission denied/,
+    );
   });
 
   it("anonymous visitors can read nothing", async () => {
-    for (const table of ["businesses", "sales_invoices", "products", "customers", "profiles", "gst_rates"]) {
+    for (const table of [
+      "businesses", "sales_invoices", "products", "customers", "profiles", "gst_rates", "orders", "dining_tables",
+      "day_closes", "guest_feedback", "campaigns", "campaign_recipients", "loyalty_programs", "loyalty_rewards", "loyalty_ledger",
+      "recipe_items", "stock_transfers", "stock_transfer_items",
+    ]) {
       await expectError(asAnon(db, (s) => s.query(`select 1 from public.${table}`)), /permission denied/);
     }
   });
@@ -416,7 +553,7 @@ describe("membership and role guards", () => {
     expect(audit.rows.length).toBeGreaterThan(0);
   });
 
-  it("seeds the four system roles with the specified permissions", async () => {
+  it("seeds the six system roles with the specified permissions", async () => {
     const rows = await db.query<{ system_key: string; perms: string[] }>(
       `select r.system_key, array_agg(rp.permission order by rp.permission) as perms
        from public.roles r join public.role_permissions rp on rp.role_id = r.id
@@ -424,15 +561,18 @@ describe("membership and role guards", () => {
       [B.id],
     );
     const by = Object.fromEntries(rows.rows.map((r) => [r.system_key, r.perms]));
-    expect(by.owner).toHaveLength(26);
-    expect(by.manager).toHaveLength(24);
+    expect(Object.keys(by).sort()).toEqual(["captain", "cashier", "dispatch", "kitchen", "manager", "owner"]);
+    expect(by.owner).toHaveLength(35);
+    expect(by.manager).toHaveLength(33);
     expect(by.manager).not.toContain("staff.manage");
     expect(by.manager).not.toContain("settings.manage");
     expect(by.cashier).toEqual([
-      "customers.manage", "customers.view", "inventory.view", "products.view",
+      "customers.manage", "customers.view", "day.close", "inventory.view", "kitchen.use", "orders.take", "products.view",
       "sales.create", "sales.view_own", "shipments.create", "shipments.view",
     ]);
     expect(by.dispatch).toEqual(["sales.view_all", "shipments.create", "shipments.update", "shipments.view"]);
+    expect(by.captain).toEqual(["customers.manage", "customers.view", "orders.take", "products.view"]);
+    expect(by.kitchen).toEqual(["kitchen.use", "products.view"]);
   });
 });
 

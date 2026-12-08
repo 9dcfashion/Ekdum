@@ -11,7 +11,8 @@ export function SiteFooter() {
           <Logo className="h-8" />
           <p className="mt-4 text-xl font-bold tracking-tight">{TAGLINE}</p>
           <p className="mt-2 max-w-sm text-sm text-muted-foreground">
-            Billing, stock, purchases, staff, couriers and daily sales for Indian shops, on one simple panel.
+            Billing, stock, staff and daily sales for Indian shops, cafés and quick-service restaurants, on one simple
+            panel.
           </p>
         </div>
         <nav aria-label="Product">

@@ -25,6 +25,7 @@ import { formatINR, formatQty, rupeesToPaise } from "@/lib/money";
 import { useAction } from "@/lib/use-action";
 import { productSchema, type ProductFormInput } from "@/lib/validation/products";
 import { saveCategoryAction, saveProductAction } from "@/app/app/(shell)/products/actions";
+import { ProductPhotoField } from "./product-photo-field";
 
 export interface ProductFormCategory {
   id: string;
@@ -36,6 +37,8 @@ export interface ProductFormCategory {
 export interface ProductFormProps {
   /** Null when creating. */
   productId: string | null;
+  /** Product photos are stored under the business's own folder. */
+  businessId: string;
   defaults: ProductFormInput;
   categories: ProductFormCategory[];
   units: Array<{ code: string; name: string }>;
@@ -131,6 +134,7 @@ function PriceHint({ control, chargeTax }: { control: Control<ProductFormInput>;
 
 export function ProductForm({
   productId,
+  businessId,
   defaults,
   categories: initialCategories,
   units,
@@ -145,7 +149,9 @@ export function ProductForm({
   const { run, pending } = useAction();
   const [categories, setCategories] = useState(initialCategories);
   const [categoryDialog, setCategoryDialog] = useState(false);
+  const [photoBusy, setPhotoBusy] = useState(false);
   const isNew = productId === null;
+  const savedImage = defaults.image_path || null;
 
   const form = useForm<ProductFormInput>({
     // raw: the Server Action parses the same rupee strings again, so submit them unparsed.
@@ -156,6 +162,10 @@ export function ProductForm({
   const trackInventory = useWatch({ control: form.control, name: "track_inventory" });
 
   function submit(values: ProductFormInput) {
+    if (photoBusy) {
+      toast.info("Wait for the photo to finish uploading");
+      return;
+    }
     const payload: ProductFormInput = {
       ...values,
       id: productId,
@@ -165,7 +175,12 @@ export function ProductForm({
     run(() => saveProductAction(payload), {
       onSuccess: (result) => {
         for (const warning of result.warnings) toast.warning(warning);
-        toast.success(isNew ? "Product added" : "Product saved");
+        const created = [result.autoSku ? `SKU ${result.autoSku}` : null, result.autoBarcode ? `barcode ${result.autoBarcode}` : null]
+          .filter(Boolean)
+          .join(" and ");
+        toast.success(isNew ? "Product added" : "Product saved", {
+          description: created ? `Created automatically: ${created}.` : undefined,
+        });
         if (isNew) router.push("/app/products");
         else router.refresh();
       },
@@ -182,22 +197,60 @@ export function ProductForm({
       <form noValidate onSubmit={form.handleSubmit(submit)}>
         <fieldset disabled={!canManage} className="grid min-w-0 gap-4">
           <Section title="Basics">
+            <Field
+              label="Photo"
+              error={errors.image_path?.message}
+              hint="Optional. Helps you and your staff find the item quickly while billing."
+              className="sm:col-span-2"
+            >
+              <Controller
+                control={form.control}
+                name="image_path"
+                render={({ field }) => (
+                  <ProductPhotoField
+                    businessId={businessId}
+                    value={field.value || null}
+                    savedPath={savedImage}
+                    onChange={(path) => field.onChange(path)}
+                    onBusyChange={setPhotoBusy}
+                    disabled={!canManage}
+                  />
+                )}
+              />
+            </Field>
             <Field label="Product name" htmlFor="name" required error={errors.name?.message} className="sm:col-span-2">
               <Input id="name" autoFocus={isNew} maxLength={150} aria-invalid={!!errors.name} {...form.register("name")} />
             </Field>
-            <Field label="SKU" htmlFor="sku" error={errors.sku?.message} hint="Your own item code. Must be unique.">
-              <Input id="sku" maxLength={64} className="tabular" aria-invalid={!!errors.sku} {...form.register("sku")} />
+            <Field
+              label="SKU"
+              htmlFor="sku"
+              error={errors.sku?.message}
+              hint={isNew ? "Your own item code. Leave blank to get one automatically (P0001, P0002, …)." : "Your own item code. Must be unique."}
+            >
+              <Input
+                id="sku"
+                maxLength={64}
+                className="tabular"
+                placeholder={isNew ? "Automatic" : undefined}
+                aria-invalid={!!errors.sku}
+                {...form.register("sku")}
+              />
             </Field>
             <Field
               label="Barcode"
               htmlFor="barcode"
               error={errors.barcode?.message}
-              hint="Click here and scan the item, or type the number."
+              hint={
+                isNew
+                  ? "Scan the item or type its number. Leave blank to get a barcode number automatically."
+                  : "Click here and scan the item, or type the number."
+              }
             >
               <Input
                 id="barcode"
                 maxLength={64}
                 className="tabular"
+                placeholder={isNew ? "Automatic" : undefined}
                 autoComplete="off"
                 aria-invalid={!!errors.barcode}
                 {...form.register("barcode")}
@@ -427,7 +480,7 @@ export function ProductForm({
 
         {canManage ? (
           <div className="mt-5 flex flex-wrap items-center gap-2">
-            <SubmitButton size="lg" pending={pending} pendingText="Saving…">
+            <SubmitButton size="lg" pending={pending} pendingText="Saving…" disabled={photoBusy}>
               {isNew ? "Add product" : "Save changes"}
             </SubmitButton>
             <Button type="button" variant="ghost" size="lg" asChild>

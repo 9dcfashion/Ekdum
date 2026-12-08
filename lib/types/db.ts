@@ -8,6 +8,18 @@ import type { DocumentType, GstScheme } from "@/lib/gst/config";
 
 export type PrintFormat = "a4" | "thermal_80" | "thermal_58";
 
+/** What the business sells. Drives onboarding and the default outlet kind only. */
+export type BusinessType = "retail" | "restaurant" | "both";
+/** An outlet is a shop (POS billing) or a restaurant (orders, KOTs, kitchen). */
+export type OutletKind = "shop" | "restaurant";
+/** How a restaurant outlet takes orders: at the counter, at tables, or both. */
+export type ServiceMode = "counter" | "table" | "both";
+/** Guest ordering from the table QR: off, staff accept each order, or straight to the kitchen. */
+export type QrOrdering = "off" | "staff_accept" | "auto";
+/** The FSSAI food mark of a dish. Null on products that are not food. */
+export type FoodType = "veg" | "non_veg" | "egg";
+export type SystemRoleKey = "owner" | "manager" | "cashier" | "dispatch" | "captain" | "kitchen";
+
 export interface Profile {
   id: string;
   full_name: string;
@@ -53,6 +65,9 @@ export interface Business {
   notify_whatsapp_enabled: boolean;
   onboarding_step: number;
   onboarding_completed_at: string | null;
+  business_type: BusinessType;
+  /** 14-digit FSSAI licence number. Printed on every bill of a restaurant outlet. */
+  fssai_number: string | null;
   created_at: string;
 }
 
@@ -68,6 +83,22 @@ export interface Outlet {
   gstin: string | null;
   phone: string | null;
   is_active: boolean;
+  kind: OutletKind;
+  /** This outlet's own FSSAI licence; null means the business number applies. */
+  fssai_number: string | null;
+  service_mode: ServiceMode;
+  /** 0 = no service charge (the default). Applies to dine-in only. */
+  service_charge_percent: number;
+  kot_print_enabled: boolean;
+  /** A kitchen ticket turns "late" after this many minutes. */
+  kds_alert_minutes: number;
+  /** The public menu lives at /m/{public_slug}. */
+  public_slug: string | null;
+  menu_public: boolean;
+  qr_ordering: QrOrdering;
+  /** Takeaway orders from the public menu without a table. */
+  online_ordering: boolean;
+  google_review_url: string | null;
 }
 
 export interface Role {
@@ -75,7 +106,7 @@ export interface Role {
   business_id: string;
   name: string;
   is_system: boolean;
-  system_key: "owner" | "manager" | "cashier" | "dispatch" | null;
+  system_key: SystemRoleKey | null;
   max_discount_percent: number;
 }
 
@@ -100,6 +131,8 @@ export interface ProductCategory {
   business_id: string;
   name: string;
   parent_id: string | null;
+  /** Menu order of the category. Optional because not every loader selects it. */
+  sort_order?: number;
 }
 
 export interface Product {
@@ -119,6 +152,25 @@ export interface Product {
   track_inventory: boolean;
   low_stock_threshold: number | null;
   is_active: boolean;
+  /** Path in the public `product-images` bucket, or null when there is no photo. */
+  image_path: string | null;
+  /** Veg / non-veg / egg mark. Null = not food (or not shown). */
+  food_type: FoodType | null;
+  /** Short menu description, up to 300 characters. */
+  description: string | null;
+  /** Kitchen station its KOT lines go to. */
+  station_id: string | null;
+  /** Shown on the order screen and the QR menu. */
+  is_menu_item: boolean;
+  /** Set on a size row: the parent dish it belongs to. */
+  variant_of: string | null;
+  /** The size name ("Regular", "Large"). Set exactly when `variant_of` is set. */
+  variant_label: string | null;
+  /** A parent dish with sizes. It is a menu card only and is never sold itself. */
+  has_variants: boolean;
+  menu_sort: number;
+  /** Sold out for this IST date (YYYY-MM-DD); clears itself the next day. */
+  sold_out_on: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -137,6 +189,13 @@ export interface Customer {
   state_code: string | null;
   whatsapp_opt_in: boolean;
   whatsapp_opt_in_at: string | null;
+  /** Agreed to receive offers (campaigns, rewards) on WhatsApp. Stamped by a trigger. */
+  marketing_opt_in: boolean;
+  marketing_opt_in_at: string | null;
+  /** YYYY-MM-DD */
+  birthday: string | null;
+  /** YYYY-MM-DD */
+  anniversary: string | null;
   notes: string | null;
   created_at: string;
 }
@@ -165,7 +224,13 @@ export type MovementType =
   | "sale_return"
   | "adjustment"
   | "sale_cancel"
-  | "purchase_cancel";
+  | "purchase_cancel"
+  // restaurant: recipe ingredients used by a sale (and given back when it is cancelled), wastage, transfers
+  | "consumption"
+  | "consumption_reversal"
+  | "wastage"
+  | "transfer_out"
+  | "transfer_in";
 
 export interface StockMovement {
   id: string;
@@ -422,6 +487,8 @@ export interface NotificationJob {
   last_error: string | null;
   provider_message_id: string | null;
   sent_at: string | null;
+  /** Unique per business when set, so the same message is never queued twice. */
+  dedupe_key: string | null;
   created_at: string;
 }
 
@@ -481,5 +548,179 @@ export interface AuditLogEntry {
   entity_id: string | null;
   before: Record<string, unknown> | null;
   after: Record<string, unknown> | null;
+  created_at: string;
+}
+
+// ── Restaurant (wave 2) ─────────────────────────────────────────────────────
+// Rows as the tables hold them. The screens mostly read these through RPCs with
+// their own result types (lib/day-close, lib/feedback, lib/campaigns, lib/loyalty,
+// lib/recipes, lib/transfers); these are for direct table reads.
+
+/** One closed day of one outlet (close_day). Never changed afterwards. */
+export interface DayClose {
+  id: string;
+  business_id: string;
+  outlet_id: string;
+  /** YYYY-MM-DD, Indian calendar day. */
+  close_date: string;
+  /** Cash that should be in the drawer; can be below zero after cash refunds. */
+  expected_cash_paise: number;
+  counted_cash_paise: number;
+  /** Counted − expected: below zero = short, above zero = over. */
+  difference_paise: number;
+  /** day_close_build_summary() at the moment of closing. */
+  summary: Record<string, unknown>;
+  note: string | null;
+  closed_by: string | null;
+  created_at: string;
+}
+
+/** A guest's star rating of one bill. */
+export interface GuestFeedback {
+  id: string;
+  business_id: string;
+  outlet_id: string;
+  invoice_id: string;
+  customer_id: string | null;
+  /** 1–5. May be changed from the bill link for 24 hours. */
+  rating: number;
+  /** The first answer, never changed. */
+  first_rating: number;
+  comment: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export type CampaignSegment = "all" | "slipping_away" | "new_this_month" | "regulars" | "big_spenders" | "birthdays_this_week";
+
+/** A WhatsApp offer sent to a group of guests. */
+export interface Campaign {
+  id: string;
+  business_id: string;
+  /** Null: guests of every outlet the sender could open. */
+  outlet_id: string | null;
+  name: string;
+  segment: CampaignSegment;
+  /** As typed; {name} becomes each guest's first name. */
+  message: string;
+  channel: "whatsapp" | "whatsapp_email";
+  status: "queued" | "sent" | "cancelled";
+  recipients_count: number;
+  skipped_count: number;
+  client_uuid: string;
+  created_by: string | null;
+  created_at: string;
+  queued_at: string;
+  sent_at: string | null;
+  cancelled_at: string | null;
+  cancelled_by: string | null;
+}
+
+/** One guest an offer went to. The opt-out token is never readable by signed-in users, so it is not here. */
+export interface CampaignRecipient {
+  id: string;
+  campaign_id: string;
+  business_id: string;
+  customer_id: string;
+  phone: string;
+  job_id: string | null;
+  email_job_id: string | null;
+  unsubscribed_at: string | null;
+  created_at: string;
+}
+
+/** The business's points programme (one row per business). */
+export interface LoyaltyProgram {
+  business_id: string;
+  enabled: boolean;
+  /** Points earned per ₹100 billed. */
+  points_per_100: number;
+  expiry_months: number;
+  created_at: string;
+  updated_at: string;
+  updated_by: string | null;
+}
+
+/** A free dish (or size) guests can take for points. */
+export interface LoyaltyReward {
+  id: string;
+  business_id: string;
+  name: string;
+  points: number;
+  product_id: string;
+  is_active: boolean;
+  sort_order: number;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export type LoyaltyLedgerKind = "earn" | "redeem" | "refund" | "reverse" | "adjust" | "expire";
+
+/** One change to a guest's points. Never edited; a mistake is fixed with an "adjust" row. */
+export interface LoyaltyLedgerEntry {
+  id: string;
+  business_id: string;
+  customer_id: string;
+  /** Points added (above zero) or taken (below zero). */
+  delta: number;
+  kind: LoyaltyLedgerKind;
+  invoice_id: string | null;
+  order_id: string | null;
+  order_item_id: string | null;
+  reward_id: string | null;
+  note: string | null;
+  created_by: string | null;
+  created_at: string;
+}
+
+/** One ingredient of a dish, for ONE portion. */
+export interface RecipeItem {
+  id: string;
+  business_id: string;
+  /** The dish, a size of it, or a dish with sizes ("same for every size"). */
+  product_id: string;
+  /** A stock item. */
+  ingredient_id: string;
+  /** In unit_code: the ingredient's own unit, or GMS / MLT for one counted in KGS / LTR. */
+  quantity: number;
+  unit_code: string;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+/** Stock moved from one outlet to another. Posted at once; cancelling puts the stock back. */
+export interface StockTransfer {
+  id: string;
+  business_id: string;
+  /** Counts from 1 per business. */
+  transfer_no: number;
+  from_outlet_id: string;
+  to_outlet_id: string;
+  /** Copied when posted: staff of one outlet cannot read the other outlet's row. */
+  from_outlet_name: string;
+  to_outlet_name: string;
+  status: "posted" | "cancelled";
+  note: string | null;
+  client_uuid: string;
+  created_by: string | null;
+  created_at: string;
+  cancelled_at: string | null;
+  cancelled_by: string | null;
+  cancel_reason: string | null;
+  updated_at: string;
+}
+
+export interface StockTransferItem {
+  id: string;
+  transfer_id: string;
+  business_id: string;
+  line_no: number;
+  product_id: string;
+  /** Copied when posted. */
+  product_name: string;
+  quantity: number;
+  unit_code: string;
   created_at: string;
 }

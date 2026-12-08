@@ -3,17 +3,21 @@ import type { SalesInvoice } from "@/lib/types/db";
 import { isPublicTokenShape, isUuid } from "./token";
 import type { InvoiceBundle, InvoiceBusiness, InvoiceItemRow, InvoiceOutlet, InvoicePaymentRow } from "./types";
 
-/** Columns the document prints. Nothing about onboarding, stock rules or other settings. */
+/**
+ * Columns the document prints. Nothing about onboarding, stock rules or other settings.
+ * The FSSAI licence number is printed on the bill itself, so it is no more public than the bill.
+ */
 const BUSINESS_DOCUMENT_COLUMNS =
   "id, legal_name, trade_name, gst_scheme, state_code, address_line1, address_line2, city, pincode, phone, email, " +
   "logo_path, brand_color, bank_name, bank_account_name, bank_account_number, ifsc, upi_id, invoice_terms, " +
-  "invoice_footer, invoice_tagline, signatory_label, hsn_digits";
+  "invoice_footer, invoice_tagline, signatory_label, hsn_digits, fssai_number";
 
 /** Extra columns for signed-in / worker use: print format and the delivery switches. */
 const BUSINESS_INTERNAL_COLUMNS =
   BUSINESS_DOCUMENT_COLUMNS + ", default_print_format, notify_email_enabled, notify_whatsapp_enabled";
 
-const OUTLET_COLUMNS = "id, name, address_line1, address_line2, city, pincode, state_code, phone";
+/** The outlet's address and phone, its kind (shop / restaurant) and its own FSSAI licence. No other settings. */
+const OUTLET_COLUMNS = "id, name, address_line1, address_line2, city, pincode, state_code, phone, kind, fssai_number";
 
 const ITEM_COLUMNS =
   "id, line_no, description, hsn_code, quantity, unit_code, unit_price_paise, price_includes_tax, discount_paise, " +

@@ -15,7 +15,7 @@ interface RoleRow {
   role_permissions: { permission: string }[] | null;
 }
 
-const SYSTEM_ORDER = ["owner", "manager", "cashier", "dispatch"];
+const SYSTEM_ORDER = ["owner", "manager", "cashier", "captain", "kitchen", "dispatch"];
 
 export default async function RolesPage() {
   const ctx = await requirePage("staff.manage");

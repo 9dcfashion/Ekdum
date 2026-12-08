@@ -1,12 +1,26 @@
 import { cn } from "@/lib/utils";
 
-const PAPER = "#fffdf7";
+/** Thermal paper. Shared by every printed-slip illustration. */
+export const PAPER = "#fffdf7";
 
 const ITEMS = [
   { name: "Basmati Rice 5kg", qty: 1, amount: "630.00" },
   { name: "Tea 500g", qty: 2, amount: "315.00" },
   { name: "Detergent 1kg", qty: 1, amount: "236.00" },
 ];
+
+/** The torn, perforated bottom edge of a paper slip. */
+export function TornEdge() {
+  return (
+    <div
+      aria-hidden
+      className="h-2"
+      style={{
+        background: `conic-gradient(from -45deg at 50% 100%, ${PAPER} 90deg, transparent 0) 0 0 / 10px 8px repeat-x`,
+      }}
+    />
+  );
+}
 
 function Rule() {
   return <div className="my-2 border-t border-dashed border-neutral-400" />;
@@ -21,8 +35,11 @@ function Row({ label, value, bold }: { label: string; value: string; bold?: bool
   );
 }
 
-/** A QR-looking block. It is decoration only and does not encode anything. */
-function MockQr() {
+/**
+ * A QR-looking block. It is decoration only and does not encode anything.
+ * `background` must match what it sits on, so the finder squares read correctly.
+ */
+export function MockQr({ className, background = PAPER }: { className?: string; background?: string }) {
   const n = 21;
   const cells: Array<[number, number]> = [];
   const inFinder = (x: number, y: number) => (x < 8 && y < 8) || (x > n - 9 && y < 8) || (x < 8 && y > n - 9);
@@ -38,14 +55,14 @@ function MockQr() {
     [0, n - 7],
   ];
   return (
-    <svg viewBox={`0 0 ${n} ${n}`} className="size-14 shrink-0" shapeRendering="crispEdges" aria-hidden>
+    <svg viewBox={`0 0 ${n} ${n}`} className={cn("size-14 shrink-0", className)} shapeRendering="crispEdges" aria-hidden>
       {cells.map(([x, y]) => (
         <rect key={`${x}-${y}`} x={x} y={y} width="1" height="1" fill="currentColor" />
       ))}
       {finders.map(([x, y]) => (
         <g key={`f-${x}-${y}`}>
           <rect x={x} y={y} width="7" height="7" fill="currentColor" />
-          <rect x={x + 1} y={y + 1} width="5" height="5" fill={PAPER} />
+          <rect x={x + 1} y={y + 1} width="5" height="5" fill={background} />
           <rect x={x + 2} y={y + 2} width="3" height="3" fill="currentColor" />
         </g>
       ))}
@@ -114,14 +131,7 @@ export function Receipt({ className }: { className?: string }) {
         <Rule />
         <p className="text-center font-bold">Dhanyavaad! Phir aaiyega.</p>
       </div>
-      {/* Torn, perforated edge */}
-      <div
-        aria-hidden
-        className="h-2"
-        style={{
-          background: `conic-gradient(from -45deg at 50% 100%, ${PAPER} 90deg, transparent 0) 0 0 / 10px 8px repeat-x`,
-        }}
-      />
+      <TornEdge />
     </div>
   );
 }

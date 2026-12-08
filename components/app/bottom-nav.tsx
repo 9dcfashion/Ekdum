@@ -4,17 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { LayoutGrid } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { NEW_BILL, allowedItems, canBill, isActivePath, type NavItem } from "./nav";
+import { bottomTabsFor, isActivePath, primaryActionFor, type NavItem } from "./nav";
 import { MoreSheet, type ShellData } from "./topbar";
-
-// The sections people open most, in order. Up to four fill the bar around the New bill button.
-const PREFERRED = ["/app/dashboard", "/app/sales", "/app/inventory", "/app/purchases", "/app/products", "/app/shipments", "/app/customers"];
-
-function pickTabs(permissions: string[], count: number): NavItem[] {
-  const items = allowedItems(permissions);
-  const byHref = new Map(items.map((i) => [i.href, i]));
-  return PREFERRED.map((href) => byHref.get(href)).filter((i): i is NavItem => !!i).slice(0, count);
-}
 
 function Tab({ item, active }: { item: NavItem; active: boolean }) {
   return (
@@ -22,7 +13,7 @@ function Tab({ item, active }: { item: NavItem; active: boolean }) {
       href={item.href}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-semibold outline-none focus-visible:bg-muted",
+        "flex h-16 flex-col items-center justify-center gap-1 text-center text-[11px] leading-tight font-semibold outline-none focus-visible:bg-muted",
         active ? "text-navy" : "text-muted-foreground",
       )}
     >
@@ -34,13 +25,16 @@ function Tab({ item, active }: { item: NavItem; active: boolean }) {
   );
 }
 
-/** Phone bottom bar: the main sections, a big New bill button in the middle, and "More". */
+/**
+ * Phone bottom bar: the main sections, a big button in the middle ("New bill" on a shop,
+ * "New order" on a restaurant outlet), and "More".
+ */
 export function BottomNav({ data }: { data: ShellData }) {
   const pathname = usePathname();
-  const bill = canBill(data.permissions);
-  const tabs = pickTabs(data.permissions, bill ? 3 : 4);
-  const left = bill ? tabs.slice(0, 2) : tabs;
-  const right = bill ? tabs.slice(2) : [];
+  const action = primaryActionFor(data.permissions, data.outletKind);
+  const tabs = bottomTabsFor(data.permissions, data.outletKind, action ? 3 : 4);
+  const left = action ? tabs.slice(0, 2) : tabs;
+  const right = action ? tabs.slice(2) : [];
 
   return (
     <nav
@@ -53,16 +47,16 @@ export function BottomNav({ data }: { data: ShellData }) {
             <Tab item={t} active={isActivePath(pathname, t.href)} />
           </li>
         ))}
-        {bill ? (
+        {action ? (
           <li className="flex justify-center">
             <Link
-              href={NEW_BILL.href}
+              href={action.href}
               className="-mt-5 flex flex-col items-center gap-1 text-[11px] font-semibold text-navy outline-none"
             >
               <span className="flex size-14 items-center justify-center rounded-2xl bg-saffron text-navy shadow-lg ring-4 ring-background transition-transform active:scale-95">
-                <NEW_BILL.icon className="size-7" aria-hidden />
+                <action.icon className="size-7" aria-hidden />
               </span>
-              {NEW_BILL.label}
+              {action.label}
             </Link>
           </li>
         ) : null}
@@ -72,7 +66,7 @@ export function BottomNav({ data }: { data: ShellData }) {
           </li>
         ))}
         {/* Keep "More" in the last column even when there are fewer tabs. */}
-        {Array.from({ length: Math.max(0, 4 - (left.length + right.length + (bill ? 1 : 0))) }, (_, i) => (
+        {Array.from({ length: Math.max(0, 4 - (left.length + right.length + (action ? 1 : 0))) }, (_, i) => (
           <li key={`spacer-${i}`} aria-hidden />
         ))}
         <li>

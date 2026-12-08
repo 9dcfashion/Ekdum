@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { formatINR, formatQty } from "@/lib/money";
 import { resolveScan, searchCatalog, type CatalogIndex } from "@/lib/pos/search";
 import type { CatalogProduct } from "@/lib/pos/types";
+import { ProductThumb } from "@/components/products/product-thumb";
 import { cn } from "@/lib/utils";
 import { Kbd } from "./shortcut-legend";
 
@@ -195,6 +196,7 @@ export function ProductSearch({
                     i === highlight && "bg-muted",
                   )}
                 >
+                  {p.image_path ? <ProductThumb path={p.image_path} className="size-9 rounded-md" /> : null}
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-medium">{p.name}</span>
                     <span className="block truncate text-xs text-muted-foreground">

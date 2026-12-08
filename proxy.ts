@@ -8,7 +8,8 @@ export async function proxy(request: NextRequest) {
 export const config = {
   matcher: [
     // Everything except static assets, the service worker, API routes that
-    // authenticate themselves, and the public invoice page.
-    "/((?!_next/static|_next/image|favicon.ico|icons/|manifest.webmanifest|sw.js|serwist/|api/jobs|i/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|txt|xml)$).*)",
+    // authenticate themselves, and the public pages nobody signs in to: the bill
+    // (/i), the restaurant menu (/m), guest order status (/o) and unsubscribe (/u).
+    "/((?!_next/static|_next/image|favicon.ico|icons/|manifest.webmanifest|sw.js|serwist/|api/jobs|i/|m/|o/|u/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|txt|xml)$).*)",
   ],
 };
