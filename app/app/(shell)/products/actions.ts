@@ -16,6 +16,8 @@ import {
   type RawImportRow,
   type RawImportValues,
 } from "@/lib/products/import";
+import { LABEL_PRODUCT_COLUMNS, type LabelProduct } from "@/lib/products/labels";
+import { ilikeTerm } from "@/lib/list";
 import { fetchAll, loadCategories, loadGstRates, loadUnits } from "@/lib/products/queries";
 import { BUCKETS, isOwnProductImagePath } from "@/lib/storage";
 import {
@@ -597,4 +599,38 @@ export async function importProductsChunkAction(input: unknown) {
       ),
     };
   });
+}
+
+// ── Barcode labels ──────────────────────────────────────────────────────────
+
+export interface LabelSearchResult {
+  results: LabelProduct[];
+  /** Set when the text is exactly one product's barcode or SKU (a scanner typed it). */
+  exactId: string | null;
+}
+
+/** Find products to print labels for, by name, SKU or barcode. */
+export async function searchLabelProductsAction(input: unknown) {
+  return runAction(
+    z.object({ q: z.string().trim().max(100) }),
+    input,
+    { perm: "products.view" },
+    async ({ q }, ctx): Promise<LabelSearchResult> => {
+      const term = ilikeTerm(q);
+      if (!term) return { results: [], exactId: null };
+      const base = () =>
+        ctx.supabase.from("products").select(LABEL_PRODUCT_COLUMNS).eq("business_id", ctx.business.id).eq("is_active", true);
+      // Inside or=(...) a quoted value is taken literally; quotes and backslashes are stripped first.
+      const exactValue = q.replace(/["\\]/g, " ").trim();
+      const [exact, fuzzy] = await Promise.all([
+        exactValue ? base().or(`barcode.eq."${exactValue}",sku.eq."${exactValue}"`).limit(2) : Promise.resolve({ data: [], error: null }),
+        base().or(`name.ilike.%${term}%,sku.ilike.%${term}%,barcode.ilike.%${term}%`).order("name").limit(12),
+      ]);
+      const exactRows = ((exact.error ? [] : exact.data) ?? []) as unknown as LabelProduct[];
+      const fuzzyRows = (unwrap(fuzzy) ?? []) as unknown as LabelProduct[];
+      const seen = new Set<string>();
+      const results = [...exactRows, ...fuzzyRows].filter((r) => (seen.has(r.id) ? false : (seen.add(r.id), true)));
+      return { results, exactId: exactRows.length === 1 ? exactRows[0].id : null };
+    },
+  );
 }

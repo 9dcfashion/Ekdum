@@ -1,6 +1,10 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Barcode } from "lucide-react";
+import { outletKindOf } from "@/components/app/nav";
 import { PageHeader } from "@/components/shared/page-header";
 import { StatusBadge } from "@/components/shared/status-badge";
+import { Button } from "@/components/ui/button";
 import { ProductForm } from "@/components/products/product-form";
 import { ProductStatusActions } from "@/components/products/product-status-actions";
 import { requirePage } from "@/lib/auth/context";
@@ -76,7 +80,18 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
         title={product.name}
         backHref="/app/products"
         description={canManage ? undefined : "You can view this product but not change it."}
-        actions={<StatusBadge status={product.is_active ? "active" : "inactive"} />}
+        actions={
+          <>
+            <StatusBadge status={product.is_active ? "active" : "inactive"} />
+            {outletKindOf(ctx.outlet?.kind) === "shop" && product.barcode ? (
+              <Button variant="outline" asChild>
+                <Link href={`/app/products/labels?items=${product.id}:1`}>
+                  <Barcode aria-hidden /> Print labels
+                </Link>
+              </Button>
+            ) : null}
+          </>
+        }
       />
       <ProductForm
         // Remount after every save so the form never holds stale values.

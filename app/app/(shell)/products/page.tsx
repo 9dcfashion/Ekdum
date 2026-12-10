@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { FolderTree, Package, Plus, Upload, Zap } from "lucide-react";
+import { Barcode, FolderTree, Package, Plus, Upload, Zap } from "lucide-react";
+import { outletKindOf } from "@/components/app/nav";
 import { ProductThumb } from "@/components/products/product-thumb";
 import { EmptyState } from "@/components/shared/empty-state";
 import { FilterSelect, Pagination, SearchInput } from "@/components/shared/list-controls";
@@ -143,8 +144,19 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
 
   const isFiltered = q !== "" || categoryParam !== "" || status !== "" || lowOnly;
 
+  // Barcode labels are for shops; a restaurant's dishes are not labelled.
+  const labelsButton =
+    outletKindOf(outlet?.kind) === "shop" ? (
+      <Button variant="outline" asChild>
+        <Link href="/app/products/labels">
+          <Barcode aria-hidden /> Print labels
+        </Link>
+      </Button>
+    ) : null;
+
   const actions = canManage ? (
     <>
+      {labelsButton}
       <Button variant="outline" asChild>
         <Link href="/app/settings/quick-items" title="Buttons for fast billing without a product list">
           <Zap aria-hidden /> Quick items
@@ -166,7 +178,9 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
         </Link>
       </Button>
     </>
-  ) : null;
+  ) : (
+    labelsButton
+  );
 
   return (
     <>

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Pencil } from "lucide-react";
+import { Barcode, Pencil } from "lucide-react";
+import { outletKindOf } from "@/components/app/nav";
 import { AttachmentTile } from "@/components/purchases/attachment-tile";
 import {
   CancelBillDialog,
@@ -120,6 +121,12 @@ export default async function PurchaseDetailPage({ params }: { params: Promise<{
   const isDraft = bill.status === "draft";
   const isPosted = bill.status === "posted";
   const readyToPost = !!bill.vendor_id && !!bill.vendor_invoice_number && !!bill.vendor_invoice_date && items.length > 0;
+  // Labels for the stock this bill brings in (shops only; one label per piece).
+  const canPrintLabels =
+    bill.status !== "cancelled" &&
+    ctx.can("products.view") &&
+    outletKindOf(ctx.outlet?.kind) === "shop" &&
+    items.some((i) => i.product_id !== null);
 
   const actions = (
     <>
@@ -135,6 +142,13 @@ export default async function PurchaseDetailPage({ params }: { params: Promise<{
       {isPosted && canPost ? <CancelBillDialog billId={bill.id} hasPayments={payments.length > 0} /> : null}
       {isPosted && canCreate && outstanding > 0 ? (
         <RecordPaymentDialog billId={bill.id} outstandingPaise={outstanding} today={istDateString()} />
+      ) : null}
+      {canPrintLabels ? (
+        <Button variant="outline" asChild>
+          <Link href={`/app/products/labels?purchase=${bill.id}`}>
+            <Barcode aria-hidden /> Print labels
+          </Link>
+        </Button>
       ) : null}
     </>
   );

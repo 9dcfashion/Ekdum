@@ -1,5 +1,6 @@
 import "server-only";
 import type { AppContext } from "@/lib/auth/context";
+import { LABEL_PRODUCT_COLUMNS, type LabelProduct } from "@/lib/products/labels";
 import type { GstRate, ProductCategory, Unit } from "@/lib/types/db";
 
 type Ctx = Pick<AppContext, "supabase" | "business">;
@@ -74,4 +75,19 @@ export function categoryOptions(categories: ProductCategory[]): CategoryOption[]
     }
   }
   return options;
+}
+
+/** Products for barcode labels, by id (any order; the caller keeps its own). */
+export async function loadLabelProducts(ctx: Ctx, ids: readonly string[]): Promise<LabelProduct[]> {
+  const rows: LabelProduct[] = [];
+  for (let i = 0; i < ids.length; i += 100) {
+    const { data, error } = await ctx.supabase
+      .from("products")
+      .select(LABEL_PRODUCT_COLUMNS)
+      .eq("business_id", ctx.business.id)
+      .in("id", ids.slice(i, i + 100));
+    if (error) throw new Error("Could not load products. Please try again.");
+    rows.push(...((data ?? []) as unknown as LabelProduct[]));
+  }
+  return rows;
 }
